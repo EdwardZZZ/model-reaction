@@ -12,6 +12,141 @@ import type { ModelReturn } from '../types';
 // ---------------------------------------------------------------------------
 
 describe('useDraftField', () => {
+    describe.each([true, false])('Activity hides immediately=%s', (immediately) => {
+        it.each(['hidden', 'visible'] as const)(
+            'preserves edit text when validation finishes while %s',
+            async (finishMode) => {
+                let release!: (valid: boolean) => void;
+                const model = createModel({
+                    amount: {
+                        type: 'number', default: 0, transform: Number,
+                        validator: [{
+                            type: 'controlled', message: 'invalid',
+                            validate: (value) => value === 3.5
+                                ? new Promise<boolean>((resolve) => { release = resolve; })
+                                : true,
+                        }],
+                    },
+                });
+                let current!: DraftField<number>;
+                function Input() {
+                    current = useDraftField(model, 'amount');
+                    return <input readOnly value={current.draft} />;
+                }
+                const tree = (mode: 'hidden' | 'visible') =>
+                    <React.StrictMode><React.Activity mode={mode}><Input /></React.Activity></React.StrictMode>;
+                const view = render(tree('visible'));
+                try {
+                    act(() => {
+                        current.setDraft('003.50');
+                        current.onBlur();
+                    });
+                    if (!immediately) await act(async () => { await Promise.resolve(); });
+                    view.rerender(tree('hidden'));
+                    await act(async () => { await Promise.resolve(); });
+                    if (finishMode === 'visible') view.rerender(tree('visible'));
+                    await act(async () => {
+                        release(true);
+                        await model.settled();
+                    });
+                    view.rerender(tree('visible'));
+                    expect(current.draft).toBe('003.50');
+                    expect(current.committed).toBe(3.5);
+                    expect(current.touched).toBe(true);
+                    expect(current.meta.validating).toBe(false);
+                    expect(current.writeError).toBeNull();
+                    view.rerender(tree('hidden'));
+                    await act(async () => { await model.setField('amount', 42); });
+                    view.rerender(tree('visible'));
+                    expect(current.draft).toBe('42');
+                    expect(current.committed).toBe(42);
+                } finally {
+                    view.unmount();
+                    release?.(true);
+                    await model.settled();
+                    model.dispose();
+                }
+            }
+        );
+    });
+
+    it('retains a write exception received while Activity effects are disconnected', async () => {
+        const failure = new Error('cannot transform');
+        const model = createModel({
+            name: {
+                type: 'string', default: 'Ada',
+                transform: (value) => {
+                    if (value === 'bad') throw failure;
+                    return value;
+                },
+            },
+        });
+        let current!: DraftField<string>;
+        function Input() {
+            current = useDraftField(model, 'name');
+            return <input readOnly value={current.draft} />;
+        }
+        const tree = (mode: 'hidden' | 'visible') =>
+            <React.Activity mode={mode}><Input /></React.Activity>;
+        const view = render(tree('visible'));
+        try {
+            act(() => {
+                current.onBlur();
+                current.setDraft('bad');
+                view.rerender(tree('hidden'));
+            });
+            await act(async () => { await model.settled(); });
+            view.rerender(tree('visible'));
+            expect(current.draft).toBe('bad');
+            expect(current.committed).toBe('Ada');
+            expect(current.writeError).toBe(failure);
+            expect(current.showError).toBe(true);
+            expect(current.meta.validating).toBe(false);
+            await act(async () => { current.setDraft('Grace'); });
+            expect(current.writeError).toBeNull();
+            expect(current.committed).toBe('Grace');
+        } finally {
+            view.unmount();
+            model.dispose();
+        }
+    });
+
+    it('releases pending write observers when validation settles after unmount', async () => {
+        let release!: (valid: boolean) => void;
+        const model = createModel({
+            name: {
+                type: 'string', default: 'Ada',
+                validator: [{
+                    type: 'controlled', message: 'invalid',
+                    validate: () => new Promise<boolean>((resolve) => { release = resolve; }),
+                }],
+            },
+        });
+        const subscribe = model.on;
+        const unsubscribes: jest.Mock[] = [];
+        jest.spyOn(model, 'on').mockImplementation((event, callback) => {
+            const unsubscribe = jest.fn(subscribe(event, callback));
+            unsubscribes.push(unsubscribe);
+            return unsubscribe;
+        });
+        const { result, unmount } = renderHook(() => useDraftField(model, 'name'));
+        try {
+            act(() => { result.current.setDraft('Grace'); });
+            unmount();
+            await act(async () => {
+                release(true);
+                await model.settled();
+            });
+            expect(unsubscribes.length).toBeGreaterThan(0);
+            expect(unsubscribes.every((unsubscribe) => unsubscribe.mock.calls.length > 0)).toBe(true);
+        } finally {
+            unmount();
+            release?.(true);
+            await model.settled();
+            model.dispose();
+        }
+    });
+
     it.each(['price', 0] as const)(
         'preserves reentrant numeric edits for field %s',
         async (field) => {

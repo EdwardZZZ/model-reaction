@@ -24,6 +24,77 @@ describe('ModelManager - full validation settlement', () => {
         cleanups.splice(0).forEach((dispose) => dispose());
     });
 
+    test.each(['computed', 'action throw', 'action reject'] as const)(
+        'retains settled %s errors until a new successful computation',
+        async (failure) => {
+            const computed = jest.fn(({ source }: Record<string, any>) => {
+                if (source === 1 && failure === 'computed') throw new Error('reaction failed');
+                return source * 2;
+            });
+            const action = jest.fn(({ value }: { value: unknown }) => {
+                if (value !== 2) return;
+                if (failure === 'action throw') throw new Error('reaction failed');
+                if (failure === 'action reject') return Promise.reject(new Error('reaction failed'));
+            });
+            const model = own(createModel({
+                source: { type: 'number', default: 0 },
+                target: {
+                    type: 'number', default: 0,
+                    reaction: { fields: ['source'], computed, action: [action] },
+                },
+            }));
+            await model.settled();
+            await model.setField('source', 1);
+            await model.settled();
+            const error = [{ field: 'target', rule: 'reaction_error', message: 'reaction failed' }];
+            expect(model.validationErrors.target).toEqual(error);
+            const computedCalls = computed.mock.calls.length;
+            const actionCalls = action.mock.calls.length;
+            const complete = jest.fn();
+            model.on(ModelEvents.VALIDATION_COMPLETE, complete);
+            expect(await model.validateAll()).toBe(false);
+            expect(await model.validateAll()).toBe(false);
+            expect(model.validationErrors.target).toEqual(error);
+            expect(complete).toHaveBeenLastCalledWith({ isValid: false });
+            expect(computed).toHaveBeenCalledTimes(computedCalls);
+            expect(action).toHaveBeenCalledTimes(actionCalls);
+            await model.setField('source', 2);
+            await model.settled();
+            expect(model.getField('target')).toBe(4);
+            expect(model.validationErrors.target).toEqual([]);
+            expect(await model.validateAll()).toBe(true);
+        }
+    );
+
+    test('retains an initialization error alongside fresh validation errors until an explicit write', async () => {
+        let allowed = false;
+        const computed = jest.fn(() => { throw new Error('initial calculation failed'); });
+        const model = own(createModel({
+            source: { type: 'number', default: 1 },
+            target: {
+                type: 'number', default: 10,
+                validator: [{ type: 'allowed', message: 'not allowed', validate: () => allowed }],
+                reaction: { fields: ['source'], computed },
+            },
+        }));
+        await model.settled();
+        expect(await model.validateAll()).toBe(false);
+        expect(model.validationErrors.target).toEqual([
+            { field: 'target', rule: 'reaction_error', message: 'initial calculation failed' },
+            { field: 'target', rule: 'allowed', message: 'not allowed' },
+        ]);
+        allowed = true;
+        expect(await model.validateAll()).toBe(false);
+        expect(model.getDirtyData()).toEqual({});
+        expect(model.validationErrors.target).toEqual([
+            { field: 'target', rule: 'reaction_error', message: 'initial calculation failed' },
+        ]);
+        expect(computed).toHaveBeenCalledTimes(1);
+        expect(await model.setField('target', 10)).toBe(true);
+        expect(model.validationErrors.target).toEqual([]);
+        expect(await model.validateAll()).toBe(true);
+    });
+
     test.each([0, 16])(
         'waits for dirty promotion, derived cascades, and async actions (debounce %i)',
         async (debounceReactions) => {

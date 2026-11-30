@@ -431,6 +431,17 @@ actions, and writebacks. The wait is global: overlapping work and already
 running actions from earlier flushes are included. There is no
 implicit wait before taking the candidate snapshot.
 
+Full validation refreshes validation errors but preserves existing
+`reaction_error` entries, including initialization failures and settled action
+rejections. Checking the old committed value cannot establish that the failed
+reaction recovered, so those errors still make the result `false`.
+`validateAll()` does not retry computations or actions whose inputs are unchanged.
+To recover, change the dependencies so the reaction runs again, or explicitly
+write the host field after handling the failure. A new explicit write or
+computed writeback replaces that field's old errors with the new attempt's
+result; explicitly writing the host does not replay its action. An older action
+that rejects later can still append a new error.
+
 The result is `true` only if this pass succeeded, no dirty values remain, and
 every field's error array is empty after settlement. A failed pass stays
 `false` even if later work repairs its fields. Computation or action failures

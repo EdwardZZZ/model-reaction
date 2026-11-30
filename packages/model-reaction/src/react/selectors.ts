@@ -104,7 +104,7 @@ export function useModelFields<
 >(model: ModelReturn<T>, fields: readonly K[]): Pick<T, K> {
     // JSON encoding handles arbitrary string field names without delimiter
     // collisions and keeps inline field arrays stable when their contents match.
-    const key = JSON.stringify(fields);
+    const key = JSON.stringify(fields.map(String));
     const pick = useCallback((data: Readonly<T>): Pick<T, K> => {
         return Object.fromEntries(fields.map((f) => [f, data[f]])) as Pick<T, K>;
         // `key` covers `fields` content; intentional dep list.

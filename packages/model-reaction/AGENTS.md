@@ -41,6 +41,9 @@ Full validation checks one candidate snapshot, then waits for all tracked work
 and includes remaining dirty values and errors in its result. It does not
 repeat cross-field validation after action writeback. Never await the same
 model's `settled()` or `validateAll()` inside a validator.
+Full validation preserves existing `reaction_error` entries and does not retry
+unchanged computations or actions. New explicit writes or computed writebacks
+reset the host's old errors; see the [recovery contract](docs/API.md#validation).
 
 Each field accepts one reaction. Rules run condition/validation in order and
 stop at the first error; `strictMode` and `failFast` no longer exist.
@@ -48,6 +51,8 @@ Unknown keys emit `field:not-found` and reject before any batch value is read
 or transformed. Fields commit independently: `setFields` is not a transaction.
 Direct-write validators see a shared transformed candidate snapshot, including
 their own new value. `validateAll` does not transform dirty values again.
+Reserve all batch request IDs before invoking validators so reentrant newer
+writes can supersede any field in that batch.
 Put old-value preconditions in the business write entry point.
 
 Import rule builders and error formatting from `model-reaction/validation`.
@@ -81,6 +86,8 @@ Use `useDraftField` for text inputs and show
 `useModelFieldState`. Preserve the distinct subscription policies of
 `useModelSelector` and `useModelComputed`.
 The owner creates and disposes the model; components unsubscribe in cleanup.
+Draft write observers last until their writes settle, including across Activity
+effect cleanup; preserve the current session's latest write result and error.
 Do not use a route-independent singleton for independently owned editors.
 Complete recipes: [React bindings](docs/REACT.md) and [examples](examples/README.md).
 For inferred schema modules, start with the checked [schema composition recipe](examples/SCHEMA_COMPOSITION.md).

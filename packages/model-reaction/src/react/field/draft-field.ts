@@ -62,7 +62,7 @@ export function useDraftField<
 
     const session = useMemo<DraftSession<T[K]>>(() => ({
         committed: model.getField(field),
-        pending: new Set<() => void>(),
+        pending: 0,
         edit: 0,
         acceptedEdit: 0,
         active: false,
@@ -89,15 +89,12 @@ export function useDraftField<
         session.active = true;
         return () => {
             session.active = false;
-            queueMicrotask(() => {
-                if (!session.active) session.pending.forEach((unsubscribe) => unsubscribe());
-            });
         };
     }, [session]);
 
     useEffect(() => {
         // Edit/commit reconciliation: docs/REACT.md "useDraftField".
-        if (session.pending.size > 0 || Object.is(session.committed, committed)) return;
+        if (session.pending > 0 || Object.is(session.committed, committed)) return;
         session.committed = committed;
         updateState({ draft: display(committed) });
     }, [committed, display, session, updateState]);
@@ -109,11 +106,10 @@ export function useDraftField<
             let ownCommitted = session.committed;
             let observed = false;
             let unsubscribe = () => {};
-            const stopObserving = () => unsubscribe();
-            session.pending.add(stopObserving);
+            session.pending++;
             // Register before this write resumes, after any reentrant dispatch; see docs/REACT.md.
             queueMicrotask(() => {
-                if (!session.active || activeSession.current !== session) return;
+                if (activeSession.current !== session) return;
                 unsubscribe = model.on(ModelEvents.FIELD_VALIDATION_COMPLETE, (event) => {
                     if (event.field !== String(field) || observed) return;
                     observed = true;
@@ -127,16 +123,16 @@ export function useDraftField<
                     session.committed = ownCommitted;
                 }
             }).finally(() => {
-                session.pending.delete(stopObserving);
-                stopObserving();
-                if (!session.active || activeSession.current !== session || session.pending.size > 0) return;
+                session.pending--;
+                unsubscribe();
+                if (!session.active || activeSession.current !== session || session.pending > 0) return;
                 const current = model.getField(field);
                 if (!Object.is(session.committed, current)) {
                     session.committed = current;
                     updateState({ draft: display(current) });
                 }
             }).catch((error: unknown) => {
-                if (session.active && activeSession.current === session && editId === session.edit) {
+                if (activeSession.current === session && editId === session.edit) {
                     updateState({ writeError: asWriteError(error) });
                 }
             });
@@ -152,7 +148,7 @@ export function useDraftField<
 
 interface DraftSession<V> {
     committed: V;
-    pending: Set<() => void>;
+    pending: number;
     edit: number;
     acceptedEdit: number;
     active: boolean;

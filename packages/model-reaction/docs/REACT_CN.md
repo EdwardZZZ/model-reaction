@@ -265,6 +265,11 @@ onBlur, showError, committed }`：
 切换 model 或字段时，会在 effect 能编辑新会话之前重置 draft、touched 和写入异常。
 由 layout effect 或子组件 effect 发起的新编辑，也会在后续提交中保留输入文本。
 
+React Activity 隐藏时保留同一草稿会话。在途写入会持续观察完成事件直到落定，
+即使 effect 已断开；重新显示后仍保留自身编辑的原文和最新写入异常。
+外部提交在 effect 恢复时同步。每个临时监听在对应写入落定后释放，卸载后也一样；
+切换 model/字段仍会隔离旧结果，避免影响新会话。
+
 字段绑定支持 `useDraftField(model, 0)` 这样的数字 Schema key，事件过滤使用其
 字符串表示。从 `field:change` 监听中重入编辑也会保留新编辑的原始文本。
 `setDraft` 立即更新本地文本并开始模型写入；完成事件监听在当前派发结束后的微任务
@@ -272,7 +277,7 @@ onBlur, showError, committed }`：
 `validating` 和紧接着调用 `model.settled()` 对已启动写入的追踪。
 
 `setDraft` 返回 `void`，内部处理 setter 拒绝及其收尾链异常。失败文本继续保留；
-只有当前活动会话的最新编辑可以更新 `writeError`。新编辑或切换 model/字段会清空它。
+只有当前会话的最新编辑可以更新 `writeError`。新编辑或切换 model/字段会清空它。
 抛出的 `Error` 保留实例，其他值转换为包含对应消息的 `Error`。这些异常不会写入
 模型错误或 dirtyData；普通校验失败通过 `meta.errors` 读取。
 

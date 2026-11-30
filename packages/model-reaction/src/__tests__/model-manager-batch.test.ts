@@ -1,7 +1,58 @@
-import { createModel, Model, ModelReturn } from '../index';
+import { createModel, Model, ModelEvents, ModelReturn } from '../index';
 import { formatValidationErrors, ValidationRules } from '../validation';
 
 describe('ModelManager - Batch Operations (setFields)', () => {
+    describe.each(['validate throw', 'condition throw', 'reject', 'false'] as const)(
+        'reentrant writes after %s',
+        (failure) => {
+            test.each([true, false])('keeps the newer write when valid=%s', async (valid) => {
+                const secondValidation = jest.fn((_value: unknown) => valid);
+                const subject = createModel({
+                    first: {
+                        type: 'number', default: 0,
+                        validator: [{
+                            type: 'first', message: 'invalid first',
+                            condition: () => {
+                                if (failure === 'condition throw') throw new Error('condition failed');
+                                return true;
+                            },
+                            validate: () => {
+                                if (failure === 'validate throw') throw new Error('validation failed');
+                                return failure === 'reject' ? Promise.reject(new Error('rejected')) : false;
+                            },
+                        }],
+                    },
+                    second: {
+                        type: 'number', default: 0,
+                        validator: [{ type: 'second', message: 'invalid second', validate: secondValidation }],
+                    },
+                });
+                const changes = jest.fn();
+                let newer!: Promise<boolean>;
+                subject.on(ModelEvents.FIELD_CHANGE, changes);
+                subject.on(ModelEvents.VALIDATION_ERROR, ({ field }) => {
+                    if (field === 'first') newer = subject.setField('second', 2);
+                });
+                try {
+                    expect(await subject.setFields({ first: -1, second: 1 })).toBe(false);
+                    expect(await newer).toBe(valid);
+                    expect(subject.getField('second')).toBe(valid ? 2 : 0);
+                    expect(subject.getDirtyData()).toEqual(valid ? { first: -1 } : { first: -1, second: 2 });
+                    expect(subject.validationErrors.second).toEqual(valid ? [] : [
+                        { field: 'second', rule: 'second', message: 'invalid second' },
+                    ]);
+                    expect(changes.mock.calls).toEqual(valid ? [[{ field: 'second', value: 2 }]] : []);
+                    if (failure.endsWith('throw')) {
+                        expect(secondValidation).toHaveBeenCalledTimes(1);
+                        expect(secondValidation.mock.calls[0]?.[0]).toBe(2);
+                    }
+                } finally {
+                    subject.dispose();
+                }
+            });
+        }
+    );
+
     interface User {
         name: string;
         age: number;

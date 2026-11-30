@@ -290,6 +290,13 @@ Switching the model or field resets the draft, touched state, and write error
 before effects can edit that new session. An edit started by a layout or child
 effect keeps its text through the subsequent commit.
 
+React Activity hiding preserves the same draft session. Pending writes keep
+their completion observation until settlement, even while effects are
+disconnected, so revealing the input preserves its own edit text and any latest
+write exception. External commits are reconciled when effects reconnect.
+Each temporary observer is released when its write settles, including after
+unmount; model/field switches still isolate old results from the new session.
+
 Field bindings support numeric schema keys such as `useDraftField(model, 0)`;
 event filtering uses their string representation. Reentrant edits from a
 `field:change` listener preserve their own text too. `setDraft` updates local
@@ -299,7 +306,7 @@ validation. This avoids claiming the previous write's completion and keeps
 `validating` and immediate `model.settled()` calls tied to the started write.
 
 `setDraft` returns `void` and handles setter rejections and errors in their
-cleanup chain. Failed text remains visible; only the latest edit in the active
+cleanup chain. Failed text remains visible; only the latest edit in the current
 session may publish `writeError`. New edits and model/field switches clear it.
 Thrown `Error` instances are preserved; other thrown values become an `Error`
 with a corresponding message. These exceptions do not become model errors or

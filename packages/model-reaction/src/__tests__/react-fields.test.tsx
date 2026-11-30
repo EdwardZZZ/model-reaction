@@ -86,6 +86,36 @@ describe('useModelField', () => {
 // ---------------------------------------------------------------------------
 
 describe('useModelFields', () => {
+    it.each([
+        [NaN, Infinity],
+        [Infinity, -Infinity],
+        [-Infinity, NaN],
+        [0, '0'],
+    ] as const)('selects the correct property when switching %s to %s', async (before, after) => {
+        const model = createModel<Record<string | number, string>>({
+            [NaN]: { type: 'string', default: 'not-a-number' },
+            [Infinity]: { type: 'string', default: 'infinite' },
+            [-Infinity]: { type: 'string', default: 'negative-infinite' },
+            0: { type: 'string', default: 'zero' },
+        });
+        const { result, rerender, unmount } = renderHook(
+            ({ field }: { field: string | number }) => useModelFields(model, [field]),
+            { initialProps: { field: before as string | number } }
+        );
+        try {
+            expect(result.current).toEqual({ [before]: model.getField(before) });
+            const previous = result.current;
+            rerender({ field: after });
+            expect(result.current).toEqual({ [after]: model.getField(after) });
+            if (String(before) === String(after)) expect(result.current).toBe(previous);
+            await act(async () => { await model.setField(after, 'updated'); });
+            expect(result.current).toEqual({ [after]: 'updated' });
+        } finally {
+            unmount();
+            model.dispose();
+        }
+    });
+
     it('returns the picked fields and re-renders only on shallow change', async () => {
         const cart = makeCart();
         let renderCount = 0;

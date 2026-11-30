@@ -43,7 +43,7 @@ function AddressFields() {
 
 function SubmitButton() {
     const model = useModel<User>();
-    return <button onClick={() => model.validateAll()}>Submit</button>;
+    return <button type="button" onClick={() => model.validateAll()}>Submit</button>;
 }
 
 export function UserForm() {

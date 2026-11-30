@@ -123,7 +123,8 @@ export class ModelManager<
                     value: Object.prototype.hasOwnProperty.call(this.dirtyData, field)
                         ? this.dirtyData[field as keyof T]
                         : this.modelData[field as keyof T],
-                }))
+                })),
+                true
             );
         } finally {
             await this.settled();
@@ -221,7 +222,8 @@ export class ModelManager<
 
     /** Track the whole batch, including reactions from partial commits on rejection. */
     private async runBatch(
-        prepare: () => PreparedFieldWrite[]
+        prepare: () => PreparedFieldWrite[],
+        preserveReactionErrors = false
     ): Promise<boolean> {
         this.ensureNotDisposed();
         const endBatch = this.pendingTasks.begin();
@@ -229,10 +231,13 @@ export class ModelManager<
         try {
             const prepared = prepare();
             const data = createValidationSnapshot(this.modelData, prepared);
-            const results = await Promise.allSettled(prepared.map((write) =>
+            if (this.disposed) return false;
+            // Reserve the whole batch before validators can reenter; see docs/ARCHITECTURE.md.
+            const requestIds = prepared.map(({ field }) => this.nextValidationRequest(field));
+            const results = await Promise.allSettled(prepared.map((write, index) =>
                 this.validateAndCommit(write, data, (changed) => {
                     if (changed) changedFields.add(write.field);
-                })
+                }, { requestId: requestIds[index]!, preserveReactionErrors })
             ));
             const rejection = results.find(
                 (result): result is PromiseRejectedResult => result.status === 'rejected'
@@ -269,14 +274,17 @@ export class ModelManager<
     private async validateAndCommit(
         { field, schema, value }: PreparedFieldWrite,
         data: Readonly<Record<string, any>>,
-        onCommit: (changed: boolean) => void
+        onCommit: (changed: boolean) => void,
+        options: { requestId?: number; preserveReactionErrors?: boolean } = {}
     ): Promise<boolean> {
         if (this.disposed) return false;
-        const requestId = (this.validationRequestIds[field] ?? 0) + 1;
+        const requestId = options.requestId ?? this.nextValidationRequest(field);
         const isCurrent = () =>
             !this.disposed && this.validationRequestIds[field] === requestId;
-        this.validationRequestIds[field] = requestId;
-        this.errors[field] = Object.freeze([]);
+        if (!isCurrent()) return false;
+        this.errors[field] = Object.freeze(options.preserveReactionErrors
+            ? (this.errors[field] ?? []).filter((error) => error.rule === 'reaction_error')
+            : []);
         this.errorsSnapshot = null;
 
         const isValid = await validateField({
@@ -335,6 +343,10 @@ export class ModelManager<
     }
 
     // Internal helpers
+
+    private nextValidationRequest(field: string): number {
+        return this.validationRequestIds[field] = (this.validationRequestIds[field] ?? 0) + 1;
+    }
 
     /** Store an error before its owner emits the corresponding typed event. */
     private recordError(field: string, error: ValidationError): void {

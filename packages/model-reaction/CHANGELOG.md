@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Reserve all batch validation request IDs before running validators so writes
+  from synchronous error listeners supersede older batch entries.
+- Preserve unresolved computation and action errors during `validateAll()`;
+  validating an old value no longer silently clears those failures.
+- Preserve draft edit text and write exceptions across Activity hiding and
+  revealing, releasing pending write observers when each write settles.
+- Distinguish `NaN`, `Infinity`, and `-Infinity` numeric keys in `useModelFields`.
+- Prevent the Provider example's validation button from submitting a parent form.
+
 ## [2.0.1] - 2026-11-28
 
 For the API and TypeScript changes across the 2.0 series, see the unified

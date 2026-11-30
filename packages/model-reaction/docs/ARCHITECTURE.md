@@ -128,13 +128,17 @@ setFields┘    ├─ prepareFieldWrites: resolve the whole batch, then transfo
   `finally` block, including rejection paths. On normal completion it checks
   the pass result plus current dirty values and errors, emits
   `validation:complete`, and returns. It adds no tracked task for this wait.
+  It refreshes validation errors while retaining `reaction_error`; new explicit
+  writes and computed writebacks retain their usual error-reset behavior.
 - `setField()` / `setFields()` return after the batch; downstream work may
   remain. Full validation waits for all tracked work, without repeating the
   pass or implicitly waiting before creating its candidate snapshot.
 - Reaction writeback uses `updateField()` and preserves its reaction stack and initialization context.
 - Fields commit independently, so `setFields()` is not an all-or-nothing transaction.
 - Each field increments its own validation request ID. Freshness compares only
-  requests for that field; there is no global request counter.
+  requests for that field; there is no global request counter. A batch reserves
+  every ID before invoking any validator. Reentrant newer writes supersede
+  these reserved IDs; stale entries neither clear errors nor validate or commit.
 - `validateAndCommit()` takes the validation snapshot and reports a valid
   commit to its caller. The batch collects changed fields for one reaction pass;
   reaction writeback forwards changes or initialization to downstream fields.
@@ -249,6 +253,9 @@ side-effect writeback cycles.
   `DraftSession` stays in `react/field/draft-field.ts`; its completion listener is
   registered in a microtask before the write's async validation resumes, so
   reentrant edits do not claim an earlier synchronous completion dispatch.
+  Activity effect cleanup pauses reconciliation, not the session's pending
+  write observation or error updates. Each write releases its observer on
+  settlement; session identity guards isolate model/field switches.
 
 ## Dependency rules
 
