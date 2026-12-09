@@ -1,5 +1,6 @@
 /**
- * Content script — runs in the ISOLATED world at `document_start`.
+ * Content script — connects at `document_idle`. The page agent already tracks
+ * startup changes, so the first init includes models created during a reload.
  *
  * Relays messages between the page (`window.postMessage`) and the extension
  * (a long-lived `chrome.runtime` port to the background worker). The page agent

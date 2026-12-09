@@ -5,7 +5,7 @@
  * Responsibilities:
  *   1. Install the global hook the library looks for
  *      (`window.__MODEL_REACTION_DEVTOOLS_HOOK__`). This must be in place
- *      *before* the app calls `createModel`, so the content script injects this
+ *      *before* the app calls `createModel`, so the manifest injects this
  *      file at `document_start`.
  *   2. Track every registered model instance, subscribe to its changes, and
  *      keep a bounded change timeline (ring buffer) per instance.

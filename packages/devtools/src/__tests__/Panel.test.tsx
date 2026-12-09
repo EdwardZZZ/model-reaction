@@ -79,9 +79,8 @@ describe('Panel', () => {
         fireEvent.click(getByRole('button', { name: 'Model #3' }));
         act(() => { emit({ source: AGENT_SOURCE, kind: 'init', instances: [instance(4)] }); });
         expect(container.textContent).toContain('Ada Lovelace');
-        expect(container.textContent).not.toContain('No model detected');
         act(() => { emit({ source: AGENT_SOURCE, kind: 'instance-removed', id: 4 }); });
-        expect(container.textContent).toContain('No model detected');
+        expect(getByRole('status').textContent).toContain('Waiting for a model');
     });
 
     test('renders exceptional numbers after JSON transport without turning them into null or zero', () => {
@@ -195,10 +194,35 @@ describe('Panel', () => {
             .toContain('full · r0 · action[2]');
     });
 
-    test('shows the empty state when no model is present', () => {
-        const { connect } = makeFakeConnect();
-        const { container } = render(<Panel connect={connect} />);
-        expect(container.textContent).toContain('No model detected');
+    test('waits for a model on an empty page without repeatedly requesting init', () => {
+        const { connect, emit, port } = makeFakeConnect();
+        const { getByRole } = render(<Panel connect={connect} />);
+        act(() => emit({ source: AGENT_SOURCE, kind: 'init', instances: [] }));
+        expect(getByRole('status').textContent).toContain('model-reaction/devtools');
+        expect(port.send).not.toHaveBeenCalled();
+    });
+
+    test('resynchronizes a hot replacement whose registration was missed', () => {
+        const { connect, emit, port } = makeFakeConnect();
+        const { container, queryByRole } = render(<Panel connect={connect} />);
+        act(() => emit({ source: AGENT_SOURCE, kind: 'init', instances: [instance(1)] }));
+        act(() => emit({ source: AGENT_SOURCE, kind: 'instance-removed', id: 1 }));
+        expect(port.send).toHaveBeenCalledWith({ source: PANEL_SOURCE, kind: 'get-init' });
+        act(() => emit({ source: AGENT_SOURCE, kind: 'init', instances: [] }));
+        expect(port.send).toHaveBeenCalledTimes(1);
+        const replacement = instance(2, {
+            snapshot: serializeSnapshot({ data: { first: 'Grace' }, dirtyData: {}, errors: {} }),
+        });
+        const update = { source: AGENT_SOURCE, kind: 'snapshot', id: 2, snapshot: replacement.snapshot } as const;
+        act(() => emit(update));
+        act(() => emit(update));
+        expect(port.send).toHaveBeenCalledTimes(2);
+        act(() => emit({ source: AGENT_SOURCE, kind: 'init', instances: [replacement] }));
+        expect(container.textContent).toContain('Grace');
+        expect(container.textContent).not.toContain('Ada Lovelace');
+        expect(queryByRole('status')).toBeNull();
+        act(() => emit(update));
+        expect(port.send).toHaveBeenCalledTimes(2);
     });
 
     test('renders data-tree values after an init message', () => {

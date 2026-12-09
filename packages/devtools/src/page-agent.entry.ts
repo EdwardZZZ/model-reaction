@@ -1,5 +1,5 @@
 /**
- * Injected entry for the page agent. The content script adds this file to the
+ * Injected entry for the page agent. The extension manifest adds this file to the
  * page at `document_start` (MAIN world) so the global hook is installed before
  * the app's first `createModel` call.
  */

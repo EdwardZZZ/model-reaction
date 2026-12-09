@@ -155,6 +155,13 @@ into `packages/devtools/dist/`, alongside the copied static assets
 > The panel pulls the current state on open, so models created before you
 > opened the panel still appear.
 
+On a page reload, the agent starts recording at `document_start`. The relay
+connects at `document_idle`, so the first sync includes models and timeline
+entries already created during startup. Models created later appear as they register.
+During a hot update, removing the last listed model or receiving an update for
+an unknown model triggers a fresh instance list. An empty reply stops the request;
+the panel keeps listening for new models.
+
 The background requests the full `init` state once the panel and content-relay
 ports are paired, regardless of connection order. Both sides retry every 250 ms
 after disconnects or transient connection failures. Sending to a closed port

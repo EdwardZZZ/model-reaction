@@ -7,20 +7,24 @@
  * currently selected instance id. The React panel wraps this reducer; the
  * transport ({@link createPanelPort}) feeds messages into it.
  */
-import { DEFAULT_TIMELINE_LIMIT, type AgentMessage, type InstanceState } from './protocol';
+import {
+    DEFAULT_TIMELINE_LIMIT, PANEL_SOURCE, type AgentMessage, type InstanceState, type PanelMessage,
+} from './protocol';
 
 export interface PanelState {
     /** Live instances by id, in insertion order (Map preserves it). */
     instances: Map<number, InstanceState>;
     /** Currently selected instance id, or null when none exist. */
     selectedId: number | null;
+    /** One full sync request, shared by subsequent updates until init arrives. */
+    syncRequest: Extract<PanelMessage, { kind: 'get-init' }> | null;
 }
 
 /** Local selection never enters the agent transport protocol. */
 export type PanelAction = AgentMessage | { kind: 'select'; id: number };
 
 export function initialPanelState(): PanelState {
-    return { instances: new Map(), selectedId: null };
+    return { instances: new Map(), selectedId: null, syncRequest: null };
 }
 
 export function panelReducer(
@@ -37,30 +41,33 @@ export function panelReducer(
             const instances = new Map<number, InstanceState>();
             message.instances.forEach((inst) => instances.set(inst.id, inst));
             const selectedId = pickSelection(instances, state.selectedId);
-            return { instances, selectedId };
+            return { instances, selectedId, syncRequest: null };
         }
         case 'instance-added': {
             const instances = new Map(state.instances);
             instances.set(message.instance.id, message.instance);
             return {
+                ...state,
                 instances,
                 selectedId: state.selectedId ?? message.instance.id,
             };
         }
         case 'instance-removed': {
+            if (!state.instances.has(message.id)) return state;
             const instances = new Map(state.instances);
             instances.delete(message.id);
             const selectedId =
                 state.selectedId === message.id
                     ? pickSelection(instances, null)
                     : state.selectedId;
-            return { instances, selectedId };
+            const next = { ...state, instances, selectedId };
+            return instances.size === 0 ? requestInit(next) : next;
         }
         case 'snapshot':
         case 'timeline-cleared':
         case 'change': {
             const existing = state.instances.get(message.id);
-            if (!existing) return state;
+            if (!existing) return message.kind === 'timeline-cleared' ? state : requestInit(state);
             const next = { ...existing };
             if (message.kind === 'snapshot') {
                 next.snapshot = message.snapshot;
@@ -79,6 +86,10 @@ export function panelReducer(
             return assertNever(message);
         }
     }
+}
+
+function requestInit(state: PanelState): PanelState {
+    return state.syncRequest ? state : { ...state, syncRequest: { source: PANEL_SOURCE, kind: 'get-init' } };
 }
 
 /** Choose a sensible selection: keep the current one if still present. */

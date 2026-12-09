@@ -5,6 +5,7 @@ import {
 } from '../panel-state';
 import {
     AGENT_SOURCE,
+    PANEL_SOURCE,
     type AgentMessage,
     type InstanceState,
 } from '../protocol';
@@ -121,7 +122,7 @@ describe('panelReducer', () => {
         });
     });
 
-    test('snapshot for an unknown instance is a no-op', () => {
+    test('an unknown snapshot requests init without creating an incomplete model', () => {
         const before = panelReducer(initialPanelState(), init([makeInstance(1)]));
         const after = panelReducer(before, {
             source: AGENT_SOURCE,
@@ -129,7 +130,8 @@ describe('panelReducer', () => {
             id: 999,
             snapshot: { data: {}, dirtyData: {}, errors: {} },
         });
-        expect(after).toBe(before);
+        expect(after.instances).toBe(before.instances);
+        expect(after.syncRequest).toEqual({ source: PANEL_SOURCE, kind: 'get-init' });
     });
 
     test('change appends to the timeline', () => {
@@ -172,7 +174,7 @@ describe('panelReducer', () => {
         expect(timeline[0]!.seq).toBe(1);
     });
 
-    test('change for an unknown instance is a no-op', () => {
+    test('an unknown change requests init without modifying the selected timeline', () => {
         const before = panelReducer(initialPanelState(), init([makeInstance(1)]));
         const after = panelReducer(before, {
             source: AGENT_SOURCE,
@@ -185,6 +187,7 @@ describe('panelReducer', () => {
                 timestamp: 1,
             },
         });
-        expect(after).toBe(before);
+        expect(after.instances).toBe(before.instances);
+        expect(after.syncRequest).toEqual({ source: PANEL_SOURCE, kind: 'get-init' });
     });
 });

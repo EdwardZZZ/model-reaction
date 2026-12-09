@@ -53,6 +53,11 @@ export function Panel({ connect }: PanelProps): ReactElement {
         };
     }, [connect]);
 
+    const { syncRequest } = state;
+    useEffect(() => {
+        if (syncRequest) transport.current?.send(syncRequest);
+    }, [syncRequest]);
+
     const instances = [...state.instances.values()];
     const selectedId = state.selectedId;
     const selected = selectedId !== null ? state.instances.get(selectedId) ?? null : null;
@@ -106,10 +111,8 @@ export function Panel({ connect }: PanelProps): ReactElement {
                     </main>
                 </>
             ) : (
-                <div className="mrd-empty mrd-panel-empty">
-                    No model detected on this page. Create one with
-                    <code> createModel(...) </code>
-                    while this panel is open.
+                <div className="mrd-empty mrd-panel-empty" role="status">
+                    Waiting for a model from <code>model-reaction/devtools</code>…
                 </div>
             )}
         </div>
