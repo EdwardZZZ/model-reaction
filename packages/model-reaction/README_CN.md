@@ -17,14 +17,6 @@
 - **可选 DevTools** —— 查看模型字段、action 和已挂载的 React 派生值，自动采集
   selector 输入，详见 [DevTools](docs/DEVTOOLS_CN.md)。
 
-### 面向 AI 友好设计
-
-`model-reaction` 刻意保持较小的 API 面：schema 字面量定义模型，
-`setField` / `setFields` 是主要写入路径，验证失败的值进入 `dirtyData`，
-React 生命周期显式处理（`await setField(...)`，cleanup 中调用 `dispose()`）。
-Coding agent 可以先阅读 [AGENTS.md](AGENTS.md) 获取精简规则。
-源码模块图和主要调用链见[架构导览](docs/ARCHITECTURE_CN.md)。
-
 ## 安装
 
 需要 Node.js 18 或更高版本；TypeScript 使用方需要 TypeScript 5.4 或更高版本。
@@ -42,6 +34,21 @@ import { useDraftField } from 'model-reaction/react'; // 可选
 
 > 核心入口包含校验执行逻辑，不包含内置规则或 React。规则构建和错误格式化工具
 > 从 `model-reaction/validation` 按需导入；只有 `model-reaction/react` 引入 React。
+
+## 用 AI 接入
+
+npm 包已附带[文档导航](docs/README_CN.md)、示例和 TypeScript 类型声明。
+可以把下面这段话发给 AI，或加入业务项目自己的 `AGENTS.md` 或编辑器项目规则：
+
+> 使用 `model-reaction` 时，先读 `node_modules/model-reaction/docs/README_CN.md`，
+> 按当前任务选一个随包示例。从公开入口导入，用已安装包的 `.d.ts` 核对调用签名，
+> 用对应文档确认运行时行为。完成后运行本项目的类型检查和相关测试。
+
+| 要做什么 | 先看哪个示例 |
+| --- | --- |
+| 异步校验失败时保留输入框里的文字 | [React 输入与错误展示](examples/react-bindings.tsx)，使用 `useDraftField` |
+| 提交前等 reaction 执行完再校验 | [表单提交](examples/react-best-practices/7-6-submission-flow.tsx)，先 `settled()`，再 `validateAll()` |
+| 把 Schema 拆成多个模块并保留枚举类型推导 | [Schema 组合示例](examples/SCHEMA_COMPOSITION_CN.md) |
 
 ## 快速上手
 
@@ -207,7 +214,7 @@ draft 行为、非文本控件、transform 和错误展示，详见
 ## 文档
 
 通过[文档导航](docs/README_CN.md)查找 API 参考、高级用法、React 绑定、集成、
-DevTools、架构、示例与贡献约定。
+DevTools、架构和示例。如需修改库本身，请阅读贡献约定 [AGENTS.md](AGENTS.md)。
 
 ## 许可证
 

@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.2] - 2026-12-09
+
+### Changed
+
+- Add task-based AI coding guidance to both READMEs, directing consumers to the
+  installed package's documentation, examples, and public type declarations.
+- Clarify validation failure, pending reactions, and partial batch commits in
+  the public `setField` and `setFields` type comments.
+
 ### Fixed
 
 - Reserve all batch validation request IDs before running validators so writes

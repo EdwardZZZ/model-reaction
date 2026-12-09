@@ -17,15 +17,6 @@ A type-safe data model library for TypeScript: validation, dependency reactions,
 - **Optional DevTools** — inspect model fields, actions, and mounted React derived
   values with automatically collected selector inputs; see [DevTools](docs/DEVTOOLS.md).
 
-### AI-Friendly by Design
-
-`model-reaction` keeps the surface area intentionally small: schema literals
-define the model, `setField` / `setFields` are the only write paths, failed
-values stay in `dirtyData`, and React lifecycles are explicit
-(`await setField(...)`, `dispose()` in cleanup). Coding agents can start from
-[AGENTS.md](AGENTS.md) for the short ruleset.
-See the [source architecture guide](docs/ARCHITECTURE.md) for the module map and main call paths.
-
 ## Installation
 
 Requires Node.js 18 or later; TypeScript consumers need TypeScript 5.4 or later.
@@ -44,6 +35,23 @@ import { useDraftField } from 'model-reaction/react'; // optional
 > The core entry includes validation execution but no built-in rules or React.
 > Import optional rules and formatting from `model-reaction/validation`;
 > only `model-reaction/react` imports React.
+
+## Using an AI coding assistant
+
+The npm package includes the [documentation index](docs/README.md), examples, and TypeScript declarations.
+Copy this into your prompt or add it to your project's `AGENTS.md` or editor rules:
+
+> When using `model-reaction`, start at `node_modules/model-reaction/docs/README.md`
+> and pick one bundled example that matches the task. Import from public entry
+> points. Check signatures against the installed package's `.d.ts` files and
+> runtime behavior against the corresponding guide. Run this project's type
+> check and relevant tests before finishing.
+
+| Task | Example to start with |
+| --- | --- |
+| Keep typed text visible when async validation rejects it | [React input and error display](examples/react-bindings.tsx) with `useDraftField` |
+| Wait for reactions to finish before validating a submission | [Form submission](examples/react-best-practices/7-6-submission-flow.tsx) with `settled()` followed by `validateAll()` |
+| Split a schema into modules and preserve enum inference | [Schema composition recipe](examples/SCHEMA_COMPOSITION.md) |
 
 ## Quick Start
 
@@ -226,8 +234,8 @@ For the breaking API changes in 2.0.*, see the
 ## Documentation
 
 Use the [documentation index](docs/README.md) to find the API reference,
-advanced patterns, React bindings, integrations, DevTools, architecture,
-examples, and contribution rules.
+advanced patterns, React bindings, integrations, DevTools, architecture, and
+examples. To contribute to the library itself, see [AGENTS.md](AGENTS.md).
 
 ## License
 

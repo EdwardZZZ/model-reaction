@@ -144,8 +144,16 @@ export interface ModelReturn<T = Record<string, any>> {
     readonly data: Readonly<T>;
     /** Read-only snapshot of current validation errors. */
     readonly validationErrors: ValidationErrors;
+    /**
+     * Resolves to `false` if validation fails; rejects if a transform throws.
+     * Downstream reactions may still be pending when this write succeeds (see `settled()`).
+     */
     setField: <K extends ModelFieldKey<T>>(field: K, value: T[K]) => Promise<boolean>;
     getField: <K extends ModelFieldKey<T>>(field: K) => T[K];
+    /**
+     * Fields validate against the same candidate snapshot and commit independently.
+     * If one fails validation, the batch resolves to `false` and keeps the successful writes.
+     */
     setFields: (fields: Partial<T>) => Promise<boolean>;
     /** Validate once, await tracked work, then check dirty values and errors; see docs/API.md. */
     validateAll: () => Promise<boolean>;
