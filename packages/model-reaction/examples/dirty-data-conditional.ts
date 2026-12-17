@@ -37,38 +37,43 @@ const checkoutModel = createModel({
 async function runExample() {
   console.log('=== 脏数据 + 条件校验示例 ===\n');
 
-  // --- 1. 条件校验：未开启折扣时，空折扣码是合法的 ---
-  console.log('[1] hasDiscount = false');
-  const ok1 = await checkoutModel.setField('discountCode', '');
-  console.log('  空折扣码是否通过:', ok1); // true —— .when() 让规则跳过
+  try {
+    // --- 1. 条件校验：未开启折扣时，空折扣码是合法的 ---
+    console.log('[1] hasDiscount = false');
+    const ok1 = await checkoutModel.setField('discountCode', '');
+    console.log('  空折扣码是否通过:', ok1); // true —— .when() 让规则跳过
 
-  // --- 2. 开启折扣后，空折扣码变为非法 ---
-  console.log('\n[2] hasDiscount = true');
-  await checkoutModel.setField('hasDiscount', true);
-  const ok2 = await checkoutModel.setField('discountCode', '');
-  console.log('  空折扣码是否通过:', ok2); // false —— 现在规则生效
-  console.log('  错误摘要:', formatValidationErrors(checkoutModel.validationErrors));
+    // --- 2. 开启折扣后，空折扣码变为非法 ---
+    console.log('\n[2] hasDiscount = true');
+    await checkoutModel.setField('hasDiscount', true);
+    const ok2 = await checkoutModel.setField('discountCode', '');
+    console.log('  空折扣码是否通过:', ok2); // false —— 现在规则生效
+    console.log('  错误摘要:', formatValidationErrors(checkoutModel.validationErrors));
 
-  // --- 3. 脏数据：失败的输入不进入 data ---
-  console.log('\n[3] 设置非法邮箱');
-  const ok3 = await checkoutModel.setField('email', 'not-an-email');
-  console.log('  是否通过:', ok3); // false
-  console.log('  data.email （保持旧值，未被污染）:', checkoutModel.getField('email')); // ''
-  console.log('  dirtyData （保存了失败的输入）:', checkoutModel.getDirtyData()); // { discountCode: '', email: 'not-an-email' }
+    // --- 3. 脏数据：失败的输入不进入 data ---
+    console.log('\n[3] 设置非法邮箱');
+    const ok3 = await checkoutModel.setField('email', 'not-an-email');
+    console.log('  是否通过:', ok3); // false
+    console.log('  data.email （保持旧值，未被污染）:', checkoutModel.getField('email')); // ''
+    console.log('  dirtyData （保存了失败的输入）:', checkoutModel.getDirtyData()); // { discountCode: '', email: 'not-an-email' }
 
-  // --- 4. 重新输入合法值：脏数据被自动清除 ---
-  console.log('\n[4] 修正为合法邮箱');
-  const ok4 = await checkoutModel.setField('email', 'buyer@example.com');
-  console.log('  是否通过:', ok4); // true
-  console.log('  data.email:', checkoutModel.getField('email')); // buyer@example.com
-  console.log('  dirtyData.email 是否已清除:', !('email' in checkoutModel.getDirtyData())); // true
+    // --- 4. 重新输入合法值：脏数据被自动清除 ---
+    console.log('\n[4] 修正为合法邮箱');
+    const ok4 = await checkoutModel.setField('email', 'buyer@example.com');
+    console.log('  是否通过:', ok4); // true
+    console.log('  data.email:', checkoutModel.getField('email')); // buyer@example.com
+    console.log('  dirtyData.email 是否已清除:', !('email' in checkoutModel.getDirtyData())); // true
 
-  // --- 5. 手动清空剩余脏数据 ---
-  console.log('\n[5] clearDirtyData()');
-  checkoutModel.clearDirtyData();
-  console.log('  dirtyData:', checkoutModel.getDirtyData()); // {}
-
-  checkoutModel.dispose();
+    // --- 5. 手动清空剩余脏数据 ---
+    console.log('\n[5] clearDirtyData()');
+    checkoutModel.clearDirtyData();
+    console.log('  dirtyData:', checkoutModel.getDirtyData()); // {}
+  } finally {
+    checkoutModel.dispose();
+  }
 }
 
-runExample();
+void runExample().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

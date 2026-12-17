@@ -90,7 +90,7 @@ Draft write observers last until their writes settle, including across Activity
 effect cleanup; preserve the current session's latest write result and error.
 Do not use a route-independent singleton for independently owned editors.
 Complete recipes: [React bindings](docs/REACT.md) and [examples](examples/README.md).
-For inferred schema modules, start with the checked [schema composition recipe](examples/SCHEMA_COMPOSITION.md).
+For inferred schema modules, start with the checked [schema composition recipe](examples/schema-composition/SCHEMA_COMPOSITION.md).
 
 ## 4. Source Boundaries
 

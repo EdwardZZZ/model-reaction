@@ -36,6 +36,10 @@ function UserForm({ onSubmit }: { onSubmit: () => void }) {
 
 export function EditUserPage() {
     const userId = useSelector(selectCurrentUserId);
+    return <EditUserSession key={userId} userId={userId} />;
+}
+
+function EditUserSession({ userId }: { userId: string }) {
     const dispatch = useDispatch();
     const [model, setModel] = useState<ModelReturn<User> | null>(null);
     useEffect(() => {
@@ -47,12 +51,14 @@ export function EditUserPage() {
     if (!model) return null;
 
     async function onSave() {
-        const current = model;
-        if (!current) return;
-        await current.settled();
-        const ok = await current.validateAll();
-        if (!ok) return;
-        dispatch(saveUser(current.data));
+        try {
+            await model.settled();
+            const ok = await model.validateAll();
+            if (!ok) return;
+            dispatch(saveUser(model.data));
+        } catch (error) {
+            console.error(error);
+        }
     }
 
     return (

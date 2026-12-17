@@ -2,6 +2,9 @@
 
 [中文版本](README_CN.md) | English
 
+Design for a separately versioned evaluation of the current API (not yet sampled):
+[English](NEXT_SUITE.md) | [中文](NEXT_SUITE_CN.md).
+
 Suite version: `ai-integration-v1`. Status: **first run complete: 36 valid attempts,
 zero BLOCKED**. First delivery: 28/36 (77.8%); final within two repairs: 34/36 (94.4%).
 Both unresolved attempts are AI-11. See the [results summary](SUMMARY.md) for

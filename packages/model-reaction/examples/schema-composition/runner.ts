@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
-import { createBusinessModel } from './business-model.js';
-import { createIdentitySchema } from './identity-schema.js';
+import { createBusinessModel, type BusinessData } from './business-model.js';
 import { appendLine, changeCity } from './operations.js';
 
 async function run() {
@@ -16,10 +15,13 @@ async function run() {
     assert.notEqual(model.data.address, other.data.address);
     assert.notEqual(model.data.lines, other.data.lines);
     assert.notEqual(model.data.lines[0], other.data.lines[0]);
-    const statusRule = createIdentitySchema().status.validator[0];
-    assert.ok(statusRule);
-    assert.equal(statusRule.validate('deleted'), false);
+    // Simulate untyped data crossing the TypeScript boundary.
+    const untrustedStatus = 'deleted' as unknown as BusinessData['status'];
+    assert.equal(await model.setField('status', untrustedStatus), false);
+    assert.equal(model.data.status, 'draft');
+    assert.equal(model.getDirtyData().status, 'deleted');
     assert.equal(await model.setField('status', 'published'), true);
+    assert.equal('status' in model.getDirtyData(), false);
     assert.equal(await changeCity(model, 'Shanghai'), true);
     assert.equal(await appendLine(model, { sku: 'pen', qty: 2 }), true);
     assert.equal(cityChanges, 1);
@@ -28,7 +30,7 @@ async function run() {
     assert.deepEqual(model.data.lines, [{ sku: 'book', qty: 1 }, { sku: 'pen', qty: 2 }]);
     assert.equal(other.data.address.city, 'Hangzhou');
     assert.deepEqual(other.data.lines, [{ sku: 'book', qty: 1 }]);
-    console.log('PASS schema composition: validation rule, replacements, subscriptions, independent defaults');
+    console.log('PASS schema composition: runtime validation, replacements, subscriptions, independent defaults');
     console.log(model.data);
   } finally {
     offCity();

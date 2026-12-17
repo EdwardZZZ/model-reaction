@@ -25,39 +25,40 @@ const formModel = createModel<Form>({
   }
 });
 
-// 设置事件监听器
-formModel.on('field:change', (data) => {
-  console.log(`字段变更: ${data.field}, 新值: ${data.value}`);
-});
-
-formModel.on('validation:complete', (data) => {
-  console.log(`验证完成: ${data.isValid ? '通过' : '失败'}`);
-});
-
 // 运行示例
 async function runExample() {
   console.log('=== 事件监听示例 ===');
 
-  // 监听 submitStatus 变化
-  formModel.on('field:change', (data) => {
-    if (data.field === 'submitStatus') {
-      console.log(`表单状态变更为: ${data.value}`);
+  const unsubscribe: Array<() => void> = [];
+
+  try {
+    unsubscribe.push(formModel.on('field:change', (data) => {
+      console.log(`字段变更: ${data.field}, 新值: ${data.value}`);
+      if (data.field === 'submitStatus') {
+        console.log(`表单状态变更为: ${data.value}`);
+      }
+    }));
+    unsubscribe.push(formModel.on('validation:complete', (data) => {
+      console.log(`验证完成: ${data.isValid ? '通过' : '失败'}`);
+    }));
+
+    // 设置字段值
+    await formModel.setField('name', 'John Doe');
+    await formModel.setField('email', 'john.doe@example.com');
+
+    // 验证表单
+    const valid = await formModel.validateAll();
+    if (valid) {
+      // 后续写入单独等待；模型校验通过不代表服务端已接受提交。
+      await formModel.setField('submitStatus', 'validated');
     }
-  });
-
-  // 设置字段值
-  await formModel.setField('name', 'John Doe');
-  await formModel.setField('email', 'john.doe@example.com');
-
-  // 验证表单
-  const valid = await formModel.validateAll();
-  if (valid) {
-    // 后续写入单独等待；模型校验通过不代表服务端已接受提交。
-    await formModel.setField('submitStatus', 'validated');
+  } finally {
+    unsubscribe.forEach((off) => off());
+    formModel.dispose();
   }
-
-  // 清理资源
-  formModel.dispose();
 }
 
-runExample();
+void runExample().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

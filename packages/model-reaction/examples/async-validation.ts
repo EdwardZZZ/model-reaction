@@ -60,27 +60,31 @@ const userModel = createModel<User>({
 async function runExample() {
   console.log('=== 异步验证示例 ===');
 
-  // 测试可用用户名
-  const result1 = await userModel.setField('username', 'newuser');
-  console.log('设置新用户名结果:', result1);
-  console.log('用户名错误:', userModel.validationErrors.username);
+  try {
+    // 测试可用用户名
+    const result1 = await userModel.setField('username', 'newuser');
+    console.log('设置新用户名结果:', result1);
+    console.log('用户名错误:', userModel.validationErrors.username);
 
-  // 测试已占用用户名
-  const result2 = await userModel.setField('username', 'admin');
-  console.log('设置已占用用户名结果:', result2);
-  console.log('用户名错误:', userModel.validationErrors.username);
+    // 测试已占用用户名
+    const result2 = await userModel.setField('username', 'admin');
+    console.log('设置已占用用户名结果:', result2);
+    console.log('用户名错误:', userModel.validationErrors.username);
 
-  // 测试有效邮箱
-  const result3 = await userModel.setField('email', 'new@example.com');
-  console.log('设置有效邮箱结果:', result3);
+    // 测试有效邮箱
+    const result3 = await userModel.setField('email', 'new@example.com');
+    console.log('设置有效邮箱结果:', result3);
 
-  // 测试已注册邮箱
-  const result4 = await userModel.setField('email', 'existing@example.com');
-  console.log('设置已注册邮箱结果:', result4);
-  console.log('邮箱错误:', userModel.validationErrors.email);
-
-  // 清理资源
-  userModel.dispose();
+    // 测试已注册邮箱
+    const result4 = await userModel.setField('email', 'existing@example.com');
+    console.log('设置已注册邮箱结果:', result4);
+    console.log('邮箱错误:', userModel.validationErrors.email);
+  } finally {
+    userModel.dispose();
+  }
 }
 
-runExample();
+void runExample().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

@@ -47,11 +47,17 @@ Copy this into your prompt or add it to your project's `AGENTS.md` or editor rul
 > runtime behavior against the corresponding guide. Run this project's type
 > check and relevant tests before finishing.
 
+When working in this monorepo, read the root [`AGENTS.md`](../../AGENTS.md);
+library implementation changes also follow this package's [`AGENTS.md`](AGENTS.md).
+The historical consumer evaluation under `evaluations/ai-integration` targets a
+local 1.2.0 build, so check the current package and installed declarations for
+current API behavior.
+
 | Task | Example to start with |
 | --- | --- |
 | Keep typed text visible when async validation rejects it | [React input and error display](examples/react-bindings.tsx) with `useDraftField` |
 | Wait for reactions to finish before validating a submission | [Form submission](examples/react-best-practices/7-6-submission-flow.tsx) with `settled()` followed by `validateAll()` |
-| Split a schema into modules and preserve enum inference | [Schema composition recipe](examples/SCHEMA_COMPOSITION.md) |
+| Split a schema into modules and preserve enum inference | [Schema composition recipe](examples/schema-composition/SCHEMA_COMPOSITION.md) |
 
 ## Quick Start
 

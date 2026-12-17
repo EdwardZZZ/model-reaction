@@ -47,7 +47,7 @@ function UserModelOwner({ children }: { children: ReactNode }) {
             email: {
                 type: 'string',
                 default: '',
-                validator: [ValidationRules.email],
+                validator: [ValidationRules.required, ValidationRules.email],
             },
         });
         setModel(owned);

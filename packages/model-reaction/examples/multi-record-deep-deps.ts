@@ -117,59 +117,70 @@ async function runExample() {
 
   const tTotalStart = performance.now();
 
-  // 构建 model
-  const tBuildStart = performance.now();
-  const inputs = buildInputs();
-  const models = inputs.map((input) => {
-    const m = createRecordModel();
-    return { input, model: m };
-  });
-  const tBuildEnd = performance.now();
+  const models: Array<{
+    input: Record<string, number>;
+    model: ReturnType<typeof createRecordModel>;
+  }> = [];
 
-  // 批量写入输入字段，触发 5 层 reaction 级联
-  const tWriteStart = performance.now();
-  await Promise.all(models.map(({ input, model }) => model.setFields(input)));
-  const tWriteEnd = performance.now();
+  try {
+    // 构建 model
+    const tBuildStart = performance.now();
+    const inputs = buildInputs();
+    for (const input of inputs) {
+      models.push({ input, model: createRecordModel() });
+    }
+    const tBuildEnd = performance.now();
 
-  // 等待 reaction 全部完成
-  const tSettleStart = performance.now();
-  await Promise.all(models.map(({ model }) => model.settled()));
-  const tSettleEnd = performance.now();
+    // 批量写入输入字段，触发 5 层 reaction 级联
+    const tWriteStart = performance.now();
+    await Promise.all(models.map(({ input, model }) => model.setFields(input)));
+    const tWriteEnd = performance.now();
 
-  // ---- 4. 输出最终结果（仅展示首尾各 5 条记录的 L5 10 个字段） ----
-  const previewIndices = [
-    ...Array.from({ length: 5 }, (_, i) => i),
-    ...Array.from({ length: 5 }, (_, i) => RECORD_COUNT - 5 + i),
-  ];
-  console.log(`\n最终结果（仅显示首尾各 5 条 / 共 ${RECORD_COUNT} 条，L5 派生字段）：`);
-  console.table(
-    previewIndices.map((idx) => {
-      const entry = models[idx]!;
-      const { model } = entry;
-      const row: Record<string, any> = { '#': idx + 1 };
-      for (let i = 1; i <= FIELD_COUNT_PER_LAYER; i++) {
-        row[`s5_${i}`] = model.getField(`s5_${i}`);
-      }
-      return row;
-    })
-  );
+    // 等待 reaction 全部完成
+    const tSettleStart = performance.now();
+    await Promise.all(models.map(({ model }) => model.settled()));
+    const tSettleEnd = performance.now();
 
-  // 释放资源
-  models.forEach(({ model }) => model.dispose());
+    // ---- 4. 输出最终结果（仅展示首尾各 5 条记录的 L5 10 个字段） ----
+    const previewIndices = [
+      ...Array.from({ length: 5 }, (_, i) => i),
+      ...Array.from({ length: 5 }, (_, i) => RECORD_COUNT - 5 + i),
+    ];
+    console.log(`\n最终结果（仅显示首尾各 5 条 / 共 ${RECORD_COUNT} 条，L5 派生字段）：`);
+    console.table(
+      previewIndices.map((idx) => {
+        const entry = models[idx]!;
+        const { model } = entry;
+        const row: Record<string, unknown> = { '#': idx + 1 };
+        for (let i = 1; i <= FIELD_COUNT_PER_LAYER; i++) {
+          row[`s5_${i}`] = model.getField(`s5_${i}`);
+        }
+        return row;
+      })
+    );
 
-  const tTotalEnd = performance.now();
+    // 释放资源后统计耗时，finally 会处理提前退出的情况。
+    models.forEach(({ model }) => model.dispose());
+    models.length = 0;
+    const tTotalEnd = performance.now();
 
-  // ---- 5. 输出耗时统计 ----
-  const fmt = (ms: number) => `${ms.toFixed(2)} ms`;
-  const totalFields = RECORD_COUNT * 50;
-  const reactionCount = RECORD_COUNT * (FIELD_COUNT_PER_LAYER * 4); // L2..L5 共 4 层 × 10 个 reaction
-  console.log('\n耗时统计：');
-  console.table([
-    { 阶段: `构建 ${RECORD_COUNT} 个 model（共 ${totalFields} 字段）`, 耗时: fmt(tBuildEnd - tBuildStart) },
-    { 阶段: `setFields 写入 + reaction 级联（约 ${reactionCount} 次 reaction）`, 耗时: fmt(tWriteEnd - tWriteStart) },
-    { 阶段: 'settled 等待', 耗时: fmt(tSettleEnd - tSettleStart) },
-    { 阶段: '总耗时', 耗时: fmt(tTotalEnd - tTotalStart) },
-  ]);
+    // ---- 5. 输出耗时统计 ----
+    const fmt = (ms: number) => `${ms.toFixed(2)} ms`;
+    const totalFields = RECORD_COUNT * 50;
+    const reactionCount = RECORD_COUNT * (FIELD_COUNT_PER_LAYER * 4); // L2..L5 共 4 层 × 10 个 reaction
+    console.log('\n耗时统计：');
+    console.table([
+      { 阶段: `构建 ${RECORD_COUNT} 个 model（共 ${totalFields} 字段）`, 耗时: fmt(tBuildEnd - tBuildStart) },
+      { 阶段: `setFields 写入 + reaction 级联（约 ${reactionCount} 次 reaction）`, 耗时: fmt(tWriteEnd - tWriteStart) },
+      { 阶段: 'settled 等待', 耗时: fmt(tSettleEnd - tSettleStart) },
+      { 阶段: '总耗时', 耗时: fmt(tTotalEnd - tTotalStart) },
+    ]);
+  } finally {
+    models.forEach(({ model }) => model.dispose());
+  }
 }
 
-runExample();
+void runExample().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

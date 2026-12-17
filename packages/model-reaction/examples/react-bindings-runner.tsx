@@ -8,16 +8,17 @@ async function runExample(): Promise<void> {
     const cart = createCartModel();
     const inferred = createTaxModel();
     const delivery = createDeliveryModel();
+    const unsubscribe: Array<() => void> = [];
     try {
-        inferred.subscribe(
+        unsubscribe.push(inferred.subscribe(
             (d) => d.tax * d.rate,
             (v) => console.log('[inferred] tax * rate →', v)
-        );
-        cart.subscribe((d) => d.name, (v) => console.log('name changed →', v));
-        cart.subscribe(
+        ));
+        unsubscribe.push(cart.subscribe((d) => d.name, (v) => console.log('name changed →', v)));
+        unsubscribe.push(cart.subscribe(
             (d) => d.qty * d.price,
             (total, prev) => console.log(`total: ${prev} → ${total}`)
-        );
+        ));
 
         console.log('=== React Bindings SSR Example ===');
         console.log(renderToString(<ModelProvider model={cart}><CartContents /></ModelProvider>));
@@ -43,6 +44,7 @@ async function runExample(): Promise<void> {
         assert.doesNotMatch(hidden, /data-field="leaveAtDoor"/);
         console.log(hidden);
     } finally {
+        unsubscribe.forEach((off) => off());
         cart.dispose();
         inferred.dispose();
         delivery.dispose();

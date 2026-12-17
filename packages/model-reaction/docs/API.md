@@ -71,7 +71,7 @@ const model = createModel({ label: textField() });
 
 For fragments containing enums, objects and arrays, `satisfies` does not
 automatically narrow enum defaults; a default widened to string also widens the
-read type. The compiled [schema composition recipe](../examples/SCHEMA_COMPOSITION.md)
+read type. The compiled [schema composition recipe](../examples/schema-composition/SCHEMA_COMPOSITION.md)
 preserves enum literals, mutable array elements and fields without defaults,
 with explicit runtime validation.
 

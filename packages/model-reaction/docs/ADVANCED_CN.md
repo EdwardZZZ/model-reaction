@@ -244,8 +244,8 @@ Schema 推导反映运行时值：默认值会绕过校验，因此与 `type` �
 各自拥有独立生命周期的表单可以使用不同模型；跨模型协调由应用负责。
 
 需要保留完整推导类型时，参考可运行的
-[Schema 组合 Recipe](../examples/SCHEMA_COMPOSITION_CN.md)：片段工厂创建独立默认值，
-枚举列表与默认值保持字面量，业务更新函数执行顶层替换。
+[Schema 组合 Recipe](../examples/schema-composition/SCHEMA_COMPOSITION_CN.md)：固定片段可复用，模型实例拥有
+独立默认值；枚举列表与默认值保持字面量，业务更新函数执行顶层替换。
 
 把复用校验提取为具名规则，把编排放进业务函数。`computed` 保持同步、纯计算，
 所有输入都在 `reaction.fields` 中声明；独立计算结果拆成不同字段。

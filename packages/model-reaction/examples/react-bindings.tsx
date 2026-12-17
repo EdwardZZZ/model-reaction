@@ -51,27 +51,14 @@ export function createCartModel() {
     });
 }
 
-// 2. Recommended controlled text input; the local draft prevents rejected
-//    intermediate values from snapping back to the last committed value.
-function NameInput() {
-    const cart = useModel<Cart>();
-    const { draft, setDraft } = useDraftField(cart, 'name');
-    return (
-        <input
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-        />
-    );
-}
-
-// 3. Component that re-renders only when `qty` changes.
+// A component that re-renders only when `qty` changes.
 function QtyValue() {
     const cart = useModel<Cart>();
     const qty = useModelField(cart, 'qty');
     return <output>{qty}</output>;
 }
 
-// 4. Component that re-renders only when total = qty * price changes.
+// A component that re-renders only when total = qty * price changes.
 //    Mutating `coupon` or `name` will NOT cause this to re-render.
 function Total() {
     const cart = useModel<Cart>();
@@ -82,7 +69,7 @@ function Total() {
     return <span>Total: {total}</span>;
 }
 
-// 5. Component subscribed to a structural selector with custom equality.
+// A component subscribed to a structural selector with custom equality.
 function CouponBadge() {
     const cart = useModel<Cart>();
     const selectSummary = useCallback(
@@ -98,14 +85,7 @@ function CouponBadge() {
     return summary.hasCoupon ? <span>Coupon: {summary.coupon}</span> : null;
 }
 
-// 6. Validation metadata has its own event subscriptions.
-function ValidationSummary() {
-    const cart = useModel<Cart>();
-    const [, , meta] = useModelFieldState(cart, 'name');
-    return meta.errors.length > 0 ? <span style={{ color: 'red' }}>Invalid name</span> : null;
-}
-
-// 7. Top-level app — create after commit and dispose that instance in cleanup.
+// Top-level app — create after commit and dispose that instance in cleanup.
 function CartModelOwner({ children }: { children: ReactNode }) {
     const [cart, setCart] = useState<ModelReturn<Cart> | null>(null);
     useEffect(() => {
@@ -125,15 +105,13 @@ export function CartApp() {
     );
 }
 
-// 7a. Components rendered under a provider demonstrate independent updates.
+// Components rendered under a provider demonstrate independent updates.
 export function CartContents() {
     return (
         <div>
-            <NameInput />
             <QtyValue />
             <Total />
             <CouponBadge />
-            <ValidationSummary />
             <Summary />
             <CouponField />
             <QtyControl />
@@ -142,7 +120,7 @@ export function CartContents() {
     );
 }
 
-// 7b. Provider-aware component using `useModel()`.
+// Provider-aware component using `useModel()`.
 function Summary() {
     const m = useModel<Cart>();
     // `useModelFields` re-renders only when one of these listed fields changes.
@@ -150,7 +128,7 @@ function Summary() {
     return <div>Snapshot: qty={qty} price={price}</div>;
 }
 
-// 7c. `<Field>` render-prop variant for a control that can bind directly to
+// `<Field>` render-prop variant for a control that can bind directly to
 //     committed data (consumes the provider context).
 function CouponField() {
     return (
@@ -173,7 +151,7 @@ function CouponField() {
     );
 }
 
-// 7d. `useModelFieldState` example for a non-text control.
+// `useModelFieldState` example for a non-text control.
 //     Demonstrates `validating` and `dirty` metadata.
 function QtyControl() {
     const cart = useModel<Cart>();
@@ -191,7 +169,7 @@ function QtyControl() {
     );
 }
 
-// 7e. Real-world controlled text input with touched / blur / error display.
+// Recommended controlled text input with touched / blur / error display.
 //     `useDraftField` owns the local draft and standard edit-lifecycle state:
 //       - `writeError?.message ?? meta.errors[0]?.message` for the message,
 //       - `meta.validating` to indicate pending validation,
@@ -222,7 +200,7 @@ function NameFieldWithBlur() {
     );
 }
 
-// 8. Schema-inferred types (no explicit interface).
+// Schema-inferred types (no explicit interface).
 //    `inferred.data` is typed automatically as `{ tax: number; rate: number }`.
 export function createTaxModel() {
     return createModel({

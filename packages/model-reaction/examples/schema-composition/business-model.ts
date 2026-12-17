@@ -1,12 +1,14 @@
 import { createModel } from 'model-reaction';
-import { createIdentitySchema } from './identity-schema.js';
-import { createOrderSchema } from './order-schema.js';
+import { identityFields } from './identity-schema.js';
+import { orderFields } from './order-schema.js';
+
+const businessSchema = {
+  ...identityFields,
+  ...orderFields,
+};
 
 export function createBusinessModel() {
-  return createModel({
-    ...createIdentitySchema(),
-    ...createOrderSchema(),
-  });
+  return createModel(businessSchema);
 }
 
 export type BusinessModel = ReturnType<typeof createBusinessModel>;

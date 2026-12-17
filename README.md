@@ -10,6 +10,13 @@ The documentation index covers API contracts, React, architecture, and examples:
 [English](packages/model-reaction/docs/README.md) |
 [中文](packages/model-reaction/docs/README_CN.md).
 
+## Working with a coding agent
+
+Start with the repository [agent guide](AGENTS.md), then follow the package-specific
+guide for the area you are changing. For application code that consumes the library,
+use the documentation shipped with the installed package and verify its `.d.ts`
+signatures; the historical AI evaluation below targets a different package version.
+
 ## Packages
 
 | Package | Path | Description |
@@ -53,6 +60,9 @@ Library contribution rules and required checks: [AGENTS.md](packages/model-react
 AI consumer-integration evaluation tasks and acceptance criteria:
 [English](evaluations/ai-integration/README.md) |
 [中文](evaluations/ai-integration/README_CN.md).
+The proposed current-API follow-up suite and its launch gates:
+[English](evaluations/ai-integration/NEXT_SUITE.md) |
+[中文](evaluations/ai-integration/NEXT_SUITE_CN.md).
 
 ## License
 

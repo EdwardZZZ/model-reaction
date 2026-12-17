@@ -19,7 +19,11 @@ interface User {
 
 const userModel = createModel<User>({
     name:  { type: 'string', default: '', validator: [ValidationRules.required] },
-    email: { type: 'string', default: '', validator: [ValidationRules.email] },
+    email: {
+        type: 'string',
+        default: '',
+        validator: [ValidationRules.required, ValidationRules.email],
+    },
 });
 
 const api = {

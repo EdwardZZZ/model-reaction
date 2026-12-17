@@ -32,7 +32,7 @@ at most two raw-diagnostic repairs: 600 seconds initially and 300 seconds per re
 
 Initial AI-11 failures involved widened enum types, readonly line elements from
 whole-fragment `as const`, and treating enum metadata as runtime validation.
-The compiled [Schema Recipe](../../packages/model-reaction/examples/SCHEMA_COMPOSITION.md)
+The compiled [Schema Recipe](../../packages/model-reaction/examples/schema-composition/SCHEMA_COMPOSITION.md)
 combines these contracts in fragment factories and domain functions. All three new
 attempts read and adopted it, retained the required exact types and passed first delivery.
 

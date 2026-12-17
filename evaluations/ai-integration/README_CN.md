@@ -2,6 +2,9 @@
 
 [English Version](README.md) | 中文
 
+当前 API 下一版评测设计（独立版本，尚未采样）：
+[English](NEXT_SUITE.md) | [中文](NEXT_SUITE_CN.md)。
+
 清单版本：`ai-integration-v1`。状态：**首轮已完成，36 次有效尝试，0 次 BLOCKED**。
 首次交付通过 28/36（77.8%），两轮修复内最终通过 34/36（94.4%）。
 未通过的两次均属于 AI-11；配置、复核裁决与覆盖边界见

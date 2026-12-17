@@ -30,7 +30,7 @@
 | AI-12 | 3/3 · 3/3 | 3/3 · 3/3 |
 
 首轮 AI-11 的主要问题是枚举类型宽化、整段 `as const` 带来的 readonly 行元素，
-以及把 enum 元数据当作运行时校验。[Schema Recipe](../../packages/model-reaction/examples/SCHEMA_COMPOSITION_CN.md)
+以及把 enum 元数据当作运行时校验。[Schema Recipe](../../packages/model-reaction/examples/schema-composition/SCHEMA_COMPOSITION_CN.md)
 将这些契约集中到可编译的片段工厂和业务函数。重采样三次都实际阅读并采用了 Recipe，
 保留了要求的精确类型，并首次通过原验收。
 

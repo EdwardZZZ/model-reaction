@@ -250,9 +250,10 @@ earlier definition silently. Separate models are useful for independently owned
 forms; cross-model coordination belongs in application code.
 
 For fully inferred types, use the runnable
-[schema composition recipe](../examples/SCHEMA_COMPOSITION.md): fragment factories
-create independent defaults, enum values/defaults retain literals, and domain
-update functions replace top-level fields.
+[schema composition recipe](../examples/schema-composition/SCHEMA_COMPOSITION.md): fixed fragments
+are reused as configuration, model instances receive independent defaults,
+enum values/defaults retain literals, and domain update functions replace
+top-level fields.
 
 Extract reusable checks into named rules and put orchestration in domain
 functions. Keep `computed` synchronous and pure, declare every input in

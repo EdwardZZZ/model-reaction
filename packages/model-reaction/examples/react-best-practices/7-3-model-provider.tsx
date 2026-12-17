@@ -43,7 +43,16 @@ function AddressFields() {
 
 function SubmitButton() {
     const model = useModel<User>();
-    return <button type="button" onClick={() => model.validateAll()}>Submit</button>;
+    async function onSubmit() {
+        try {
+            await model.settled();
+            const valid = await model.validateAll();
+            console.log(valid ? 'Form is ready to submit' : model.validationErrors);
+        } catch (error) {
+            console.error(error);
+        }
+    }
+    return <button type="button" onClick={() => void onSubmit()}>Submit</button>;
 }
 
 export function UserForm() {

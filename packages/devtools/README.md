@@ -7,6 +7,7 @@ selector inputs, and a timeline of committed changes.
 See the user-facing guide in
 [model-reaction/docs/DEVTOOLS.md](../model-reaction/docs/DEVTOOLS.md)
 ([中文](../model-reaction/docs/DEVTOOLS_CN.md)).
+To install the prebuilt team package, see the [team installation guide (中文)](INSTALL_CN.md).
 
 ## Layout
 
