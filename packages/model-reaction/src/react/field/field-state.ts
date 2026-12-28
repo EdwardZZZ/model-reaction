@@ -73,7 +73,7 @@ export function useModelFieldState<
     return [value, setValue, { errors, dirty, validating }];
 }
 
-const EMPTY_ERRORS: readonly ValidationError[] = [];
+const EMPTY_ERRORS: readonly ValidationError[] = Object.freeze([]);
 
 function createFieldBinding<T extends Record<string, any>, K extends ModelFieldKey<T>>(
     model: ModelReturn<T>,
@@ -85,8 +85,9 @@ function createFieldBinding<T extends Record<string, any>, K extends ModelFieldK
     return {
         getSnapshot() {
             const errorsByField = model.validationErrors;
-            const errors = Object.prototype.hasOwnProperty.call(errorsByField, fieldName)
-                ? errorsByField[fieldName]! : EMPTY_ERRORS;
+            const fieldErrors = Object.prototype.hasOwnProperty.call(errorsByField, fieldName)
+                ? errorsByField[fieldName] : undefined;
+            const errors = fieldErrors?.length ? fieldErrors : EMPTY_ERRORS;
             const dirty = Object.prototype.hasOwnProperty.call(model.getDirtyData(), fieldName);
             const value = model.getField(field);
             if (!snapshot || !Object.is(snapshot.value, value) ||
@@ -96,14 +97,14 @@ function createFieldBinding<T extends Record<string, any>, K extends ModelFieldK
             return snapshot;
         },
         subscribe(notify: () => void) {
-            const onValidation = (event: { field?: string }) => {
+            const onFieldEvent = (event: { field?: string }) => {
                 if (event.field === fieldName) notify();
             };
             const unsubscribe = [
-                model.on(ModelEvents.FIELD_CHANGE, notify),
-                model.on(ModelEvents.VALIDATION_ERROR, onValidation),
-                model.on(ModelEvents.REACTION_ERROR, onValidation),
-                model.on(ModelEvents.FIELD_VALIDATION_COMPLETE, onValidation),
+                model.on(ModelEvents.FIELD_CHANGE, onFieldEvent),
+                model.on(ModelEvents.VALIDATION_ERROR, onFieldEvent),
+                model.on(ModelEvents.REACTION_ERROR, onFieldEvent),
+                model.on(ModelEvents.FIELD_VALIDATION_COMPLETE, onFieldEvent),
                 model.on(ModelEvents.DIRTY_DATA_CLEARED, (event) => {
                     if (event.fields.some((name) => name === fieldName)) notify();
                 }),

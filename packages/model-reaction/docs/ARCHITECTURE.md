@@ -116,8 +116,8 @@ identity instead of comparing distinct cyclic graphs structurally.
 setField ─┐
          ├─> runBatch
 setFields┘    ├─ prepareFieldWrites: resolve the whole batch, then transform once
-              ├─ createValidationSnapshot: build one shallow-frozen candidate
               ├─ validateAndCommit: validate each field, commit or record dirty data
+              │  └─ first field with rules builds the batch's shared candidate snapshot
               ├─ await all field results, including rejections
               ├─ trigger one reaction pass for fields that really changed
               └─ release the batch task, so settled() covers the whole operation
@@ -128,7 +128,7 @@ setFields┘    ├─ prepareFieldWrites: resolve the whole batch, then transfo
   `finally` block, including rejection paths. On normal completion it checks
   the pass result plus current dirty values and errors, emits
   `validation:complete`, and returns. It adds no tracked task for this wait.
-  It refreshes validation errors while retaining `reaction_error`; new explicit
+  It refreshes validator errors and retains errors raised by computations or actions. New explicit
   writes and computed writebacks retain their usual error-reset behavior.
 - `setField()` / `setFields()` return after the batch; downstream work may
   remain. Full validation waits for all tracked work, without repeating the
@@ -139,7 +139,7 @@ setFields┘    ├─ prepareFieldWrites: resolve the whole batch, then transfo
   requests for that field; there is no global request counter. A batch reserves
   every ID before invoking any validator. Reentrant newer writes supersede
   these reserved IDs; stale entries neither clear errors nor validate or commit.
-- `validateAndCommit()` takes the validation snapshot and reports a valid
+- `validateAndCommit()` requests the snapshot only for fields with rules and reports a valid
   commit to its caller. The batch collects changed fields for one reaction pass;
   reaction writeback forwards changes or initialization to downstream fields.
   The enclosing batch or scheduled reaction tracks the whole write, including

@@ -1,6 +1,6 @@
 {
   "name": "model-reaction",
-  "version": "2.0.2",
+  "version": "2.0.3",
   "main": "dist/index.cjs.js",
   "module": "dist/index.mjs",
   "types": "dist/types/index.d.ts",
@@ -47,6 +47,7 @@
     "build": "rimraf dist && rollup -c",
     "verify:exports": "node scripts/verify-exports.mjs",
     "test": "jest",
+    "bench:field-count": "tsx benchmarks/field-count.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json && pnpm run typecheck:examples",
     "typecheck:examples": "tsc --noEmit -p tsconfig.examples.json",
     "format": "prettier --write src/**/*.ts",

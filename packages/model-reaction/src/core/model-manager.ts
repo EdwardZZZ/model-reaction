@@ -23,12 +23,15 @@ import {
 } from './write-preparation';
 import { ReactionSystem, type ReactionWriteContext } from '../reaction/reaction-system';
 
+const EMPTY_ERRORS: readonly ValidationError[] = Object.freeze([]);
+
 /** Owns model state, validation freshness, and lifecycle; see docs/ARCHITECTURE.md. */
 export class ModelManager<
     T extends Record<string, any> = Record<string, any>,
 > implements ModelReturn<T> {
     private modelData: T = Object.create(null);
     private errors: Record<string, readonly ValidationError[]> = Object.create(null);
+    private readonly reactionErrors = new WeakSet<ValidationError>();
     /** Last value provided for a field whose validation failed. */
     private dirtyData: Partial<T> = Object.create(null);
     private dataSnapshot: Readonly<T> | null = null;
@@ -61,7 +64,7 @@ export class ModelManager<
                 getValue: (field) => this.getField(field as ModelFieldKey<T>),
                 setValue: (field, value, opts) =>
                     this.updateField(field, value, opts),
-                setError: (field, error) => this.recordError(field, error),
+                setError: (field, error) => this.recordError(field, error, 'reaction'),
                 reportError: (event, error) =>
                     this.eventEmitter.emit(event, error),
             },
@@ -230,12 +233,13 @@ export class ModelManager<
         const changedFields = new Set<string>();
         try {
             const prepared = prepare();
-            const data = createValidationSnapshot(this.modelData, prepared);
             if (this.disposed) return false;
+            let data: Readonly<Record<string, any>> | undefined;
+            const getValidationData = () => data ??= createValidationSnapshot(this.modelData, prepared);
             // Reserve the whole batch before validators can reenter; see docs/ARCHITECTURE.md.
             const requestIds = prepared.map(({ field }) => this.nextValidationRequest(field));
             const results = await Promise.allSettled(prepared.map((write, index) =>
-                this.validateAndCommit(write, data, (changed) => {
+                this.validateAndCommit(write, getValidationData, (changed) => {
                     if (changed) changedFields.add(write.field);
                 }, { requestId: requestIds[index]!, preserveReactionErrors })
             ));
@@ -262,9 +266,10 @@ export class ModelManager<
         if (this.disposed) return false;
         const schema = this.requireField(field);
 
-        const transformed = schema.transform ? schema.transform(value) : value;
+        const write = { field, schema, value: schema.transform ? schema.transform(value) : value };
+        const getValidationData = () => createValidationSnapshot(this.modelData, [write]);
 
-        return this.validateAndCommit({ field, schema, value: transformed }, this.data, (changed) => {
+        return this.validateAndCommit(write, getValidationData, (changed) => {
             if (changed || initializeReactions) {
                 this.reactionSystem.triggerReactionsForFields([field], reactionStack, initializeReactions);
             }
@@ -273,7 +278,7 @@ export class ModelManager<
 
     private async validateAndCommit(
         { field, schema, value }: PreparedFieldWrite,
-        data: Readonly<Record<string, any>>,
+        getValidationData: () => Readonly<Record<string, any>>,
         onCommit: (changed: boolean) => void,
         options: { requestId?: number; preserveReactionErrors?: boolean } = {}
     ): Promise<boolean> {
@@ -282,21 +287,18 @@ export class ModelManager<
         const isCurrent = () =>
             !this.disposed && this.validationRequestIds[field] === requestId;
         if (!isCurrent()) return false;
-        this.errors[field] = Object.freeze(options.preserveReactionErrors
-            ? (this.errors[field] ?? []).filter((error) => error.rule === 'reaction_error')
-            : []);
-        this.errorsSnapshot = null;
+        this.resetFieldErrors(field, options.preserveReactionErrors);
 
         const isValid = await validateField({
             schema,
             value,
             field,
             timeout: this.asyncValidationTimeout,
-            data,
+            getValidationData,
             isCurrent,
             onError: (error) => {
                 if (!isCurrent()) return;
-                this.recordError(field, error);
+                this.recordError(field, error, 'validation');
                 this.eventEmitter.emit(ModelEvents.VALIDATION_ERROR, { ...error });
             },
         });
@@ -348,13 +350,25 @@ export class ModelManager<
         return this.validationRequestIds[field] = (this.validationRequestIds[field] ?? 0) + 1;
     }
 
+    private resetFieldErrors(field: string, preserveReactionErrors = false): void {
+        const previous = this.errors[field];
+        if (previous === EMPTY_ERRORS) return;
+        let next = EMPTY_ERRORS;
+        if (preserveReactionErrors && previous?.length) {
+            const retained = previous.filter((error) => this.reactionErrors.has(error));
+            if (retained.length === previous.length) return;
+            if (retained.length) next = Object.freeze(retained);
+        }
+        this.errors[field] = next;
+        this.errorsSnapshot = null;
+    }
+
     /** Store an error before its owner emits the corresponding typed event. */
-    private recordError(field: string, error: ValidationError): void {
+    private recordError(field: string, error: ValidationError, source: 'reaction' | 'validation'): void {
         if (this.disposed) return;
-        this.errors[field] = Object.freeze([
-            ...(this.errors[field] ?? []),
-            Object.freeze({ ...error }),
-        ]);
+        const entry = Object.freeze({ ...error });
+        if (source === 'reaction') this.reactionErrors.add(entry);
+        this.errors[field] = Object.freeze([...(this.errors[field] ?? EMPTY_ERRORS), entry]);
         this.errorsSnapshot = null;
     }
 

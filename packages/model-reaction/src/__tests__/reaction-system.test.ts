@@ -650,6 +650,49 @@ describe('ReactionSystem - via createModel', () => {
         model.dispose();
     });
 
+    test('validates a computed writeback against its transformed candidate snapshot', async () => {
+        const needsApproval = jest.fn((data: Record<string, any>) => data.total > 100);
+        const isApproved = jest.fn((_value: number, data?: Record<string, any>) => data?.approved === true);
+        const action = jest.fn();
+        const model = createModel({
+            subtotal: { type: 'number', default: 100 },
+            approved: { type: 'boolean', default: false },
+            total: {
+                type: 'number',
+                default: 0,
+                transform: (subtotal) => subtotal + 10,
+                validator: [{
+                    type: 'approval', message: 'Approval required',
+                    condition: needsApproval, validate: isApproved,
+                }],
+                reaction: {
+                    fields: ['subtotal', 'approved'],
+                    computed: ({ subtotal }) => subtotal,
+                    action: [action],
+                },
+            },
+        });
+        try {
+            await model.settled();
+            expect(model.getField('total')).toBe(0);
+            expect(model.getDirtyData()).toEqual({ total: 110 });
+            expect(action).not.toHaveBeenCalled();
+            const snapshot = needsApproval.mock.calls[0]![0];
+            expect(snapshot).toEqual({ subtotal: 100, approved: false, total: 110 });
+            expect(Object.isFrozen(snapshot)).toBe(true);
+            expect(isApproved).toHaveBeenCalledWith(110, snapshot);
+            expect(isApproved.mock.calls[0]![1]).toBe(snapshot);
+
+            await model.setField('approved', true);
+            await model.settled();
+            expect(model.getField('total')).toBe(110);
+            expect(model.getDirtyData()).toEqual({});
+            expect(action).toHaveBeenCalledTimes(1);
+        } finally {
+            model.dispose();
+        }
+    });
+
     test('validateAll fires reactions only for fields that commit a change', async () => {
         const action = jest.fn();
         interface Schema {

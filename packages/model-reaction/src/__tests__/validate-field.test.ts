@@ -11,7 +11,7 @@ function validateField(
     const isCurrent = options.isCurrent ?? (() => true);
     return validateFieldInternal({
         timeout: 5000,
-        data: Object.freeze({}),
+        getValidationData: () => Object.freeze({}),
         ...options,
         isCurrent,
         onError: (error) => { if (isCurrent()) options.onError?.(error); },
@@ -468,7 +468,7 @@ describe('validateField (unit)', () => {
             schema,
             value: 'v',
             field: 'f',
-            data: { other: 'value' },
+            getValidationData: () => ({ other: 'value' }),
         });
 
         expect(receivedData).toEqual({ other: 'value' });

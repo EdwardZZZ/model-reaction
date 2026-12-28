@@ -437,6 +437,14 @@ describe('serializeSnapshot', () => {
         expect(snapshot.truncated).toBe(true);
     });
 
+    test('skips empty error lists before counting fields against the snapshot limit', () => {
+        const empty = Object.fromEntries(Array.from({ length: 100 }, (_, i) => [`field${i}`, []]));
+        const last = [{ field: 'last', message: 'Approval required' }];
+        const snapshot = serializeSnapshot({ data: {}, dirtyData: {}, errors: { ...empty, last } });
+        expect(snapshot.errors).toEqual({ last });
+        expect(snapshot.truncated).toBeUndefined();
+    });
+
     test('caps error lists and their text within the same wire budget', () => {
         const options = { ...DEFAULT_SERIALIZE_OPTIONS, maxItems: 2, maxStringLength: 5, maxBytes: 2048 };
         const error = { field: 'field'.repeat(50), message: '错误\0'.repeat(50), rule: 'rule'.repeat(50) };

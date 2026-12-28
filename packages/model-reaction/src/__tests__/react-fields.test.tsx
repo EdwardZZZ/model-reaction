@@ -194,7 +194,14 @@ describe('useModelFieldState', () => {
         try {
             expect(result.current[2]).toEqual({ errors: [], validating: false, dirty: false });
             const before = renders;
+            const getField = jest.spyOn(model, 'getField');
             await act(async () => { await model.setField('note', 'Changed'); });
+            expect(getField).not.toHaveBeenCalledWith('address');
+            expect(renders).toBe(before);
+            await act(async () => { await model.validateAll(); });
+            const errors = model.validationErrors.address;
+            await act(async () => { await model.validateAll(); });
+            expect(model.validationErrors.address).toBe(errors);
             expect(renders).toBe(before);
         } finally {
             unmount();

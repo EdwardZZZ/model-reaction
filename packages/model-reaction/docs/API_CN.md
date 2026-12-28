@@ -125,8 +125,9 @@ reaction 索引和 DevTools 元数据在创建时建立，而部分写入配置�
 > `ValidationRules` 或自定义 `Rule`。
 >
 > **反应产物会经过校验。** 字段的 `reaction.computed` 结果会走与 `setField`
-> 相同的"先校验再提交"流程。若该派生字段声明了 `validator` 且计算结果未通过，
-> `data` 会保留旧值，计算结果被存入 `dirtyData`。验证并提交成功后，action 登记
+> 相同的“先校验再提交”流程。`condition` 和 `validate` 共享同一份浅冻结快照，
+> 其中 `data[field]` 是计算结果经过 `transform` 后的值，其他字段是各自已提交的值。
+> 校验失败时，字段保留原有的已提交值，转换后的值存入 `dirtyData`。验证并提交成功后，action 登记
 > 到待执行队列，按函数引用去重，并在计算落定后触发。
 > 结果校验失败时，既不会触发派生字段的变更，也不会执行 `action`。
 
@@ -367,8 +368,9 @@ await api.save(model.data);
 再等待受追踪的计算、action 与回写。等待范围是整个模型，包含重叠任务以及较早批次
 仍在运行的 action；创建候选快照前没有隐式等待。
 
-完整校验刷新校验错误，但保留已有 `reaction_error`，包括初始化失败和已经落定的
-action 拒绝。校验旧的已提交值不能证明失败的 reaction 已恢复，因此这些错误仍会
+完整校验会刷新所有校验规则产生的错误，包括名为 `reaction_error` 的自定义规则。
+计算或 action 产生的错误会保留，包括初始化失败和已经落定的 action 拒绝。
+校验旧的已提交值不能证明失败的 reaction 已恢复，因此这些错误仍会
 使结果为 `false`。`validateAll()` 不会重试输入未变的计算或 action。
 恢复时应修改依赖，触发 reaction 重新执行；也可在处理失败后显式写入宿主字段。
 新的显式写入或 computed 写回会用本次尝试的结果替换该字段的旧错误；

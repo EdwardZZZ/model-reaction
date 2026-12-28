@@ -11,7 +11,7 @@ export async function validateField(
         value: unknown;
         field: string;
         timeout: number;
-        data: Readonly<Record<string, any>>;
+        getValidationData: () => Readonly<Record<string, any>>;
         isCurrent: () => boolean;
         onError: (error: ValidationError) => void;
     }
@@ -21,12 +21,14 @@ export async function validateField(
         value,
         field,
         timeout,
-        data,
+        getValidationData,
         isCurrent,
         onError,
     } = options;
 
-    if (!schema.validator) return true;
+    const validators = schema.validator;
+    if (!validators || validators.length === 0) return true;
+    const data = getValidationData();
 
     const fail = (rule: string, message: string): false => {
         onError({ field, rule, message });
@@ -47,7 +49,7 @@ export async function validateField(
         }
     };
 
-    for (const validator of schema.validator) {
+    for (const validator of validators) {
         if (!isCurrent()) return false;
         try {
             if (validator.condition && !validator.condition(data)) continue;

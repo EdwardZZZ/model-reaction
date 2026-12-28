@@ -62,7 +62,7 @@ when both exist.
 
 `evaluations/ai-integration` contains the historical `ai-integration-v1` suite.
 Its measured target is a local source build labeled `1.2.0` with unreleased
-behavior, not the current package release (currently `2.0.2`) or the npm
+behavior, not the current package release or the npm
 `1.2.0` release. Do not
 update v1 prompts, references, or checks in place. Use a separately versioned
 suite for current API coverage. The existing v1 report remains useful as a

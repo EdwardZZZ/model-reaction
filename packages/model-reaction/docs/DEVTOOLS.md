@@ -208,6 +208,7 @@ Refresh the inspected page and reopen DevTools to restore that context.
   2,000 nodes and a conservative 256 KiB UTF-8 JSON cap. Each timeline value
   (before and after the commit) has its own budget. Defaults also cap depth at 6,
   entries per container, record, or derived-value list at 100, and string prefixes at 10,000 characters.
+  Only fields with errors count toward the error record's limit.
 - Traversal stops when a budget is exhausted, with truncation markers and a
   snapshot banner when values, fields, or errors were omitted or clipped. Derived
   values, names (including anonymous selector source), and observed input lists share these limits. Input lists are capped

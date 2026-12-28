@@ -66,14 +66,35 @@ describe('ModelManager - full validation settlement', () => {
         }
     );
 
-    test('retains an initialization error alongside fresh validation errors until an explicit write', async () => {
+    test('refreshes a custom validator named reaction_error on each full validation', async () => {
+        const model = own(createModel({
+            approved: { type: 'boolean', default: false },
+            amount: {
+                type: 'number', default: 0,
+                validator: [{
+                    type: 'reaction_error', message: 'Approval required',
+                    validate: (_value, data) => data?.approved === true,
+                }],
+            },
+        }));
+        expect(await model.setField('amount', 10)).toBe(false);
+        expect(await model.validateAll()).toBe(false);
+        expect(model.validationErrors.amount).toHaveLength(1);
+        await model.setField('approved', true);
+        expect(await model.validateAll()).toBe(true);
+        expect(model.data.amount).toBe(10);
+        expect(model.validationErrors.amount).toEqual([]);
+        expect(model.getDirtyData()).toEqual({});
+    });
+
+    test('retains an initialization error when a validator uses the same rule name', async () => {
         let allowed = false;
         const computed = jest.fn(() => { throw new Error('initial calculation failed'); });
         const model = own(createModel({
             source: { type: 'number', default: 1 },
             target: {
                 type: 'number', default: 10,
-                validator: [{ type: 'allowed', message: 'not allowed', validate: () => allowed }],
+                validator: [{ type: 'reaction_error', message: 'not allowed', validate: () => allowed }],
                 reaction: { fields: ['source'], computed },
             },
         }));
@@ -81,7 +102,7 @@ describe('ModelManager - full validation settlement', () => {
         expect(await model.validateAll()).toBe(false);
         expect(model.validationErrors.target).toEqual([
             { field: 'target', rule: 'reaction_error', message: 'initial calculation failed' },
-            { field: 'target', rule: 'allowed', message: 'not allowed' },
+            { field: 'target', rule: 'reaction_error', message: 'not allowed' },
         ]);
         allowed = true;
         expect(await model.validateAll()).toBe(false);

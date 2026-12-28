@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.3] - 2026-12-28
+
+### Fixed
+
+- Validate computed writebacks against their transformed candidate value so
+  cross-field conditions and validators see the value being considered.
+- Revalidate custom rules named `reaction_error` during `validateAll()`
+  while preserving unresolved errors from computations and actions.
+
+### Changed
+
+- Skip validation snapshot creation for writes without rules. React field
+  bindings reuse empty error lists and ignore changes to unrelated fields.
+
 ## [2.0.2] - 2026-12-09
 
 ### Changed

@@ -260,12 +260,14 @@ export function serializeSnapshot(
     const errors: Snapshot['errors'] = {};
     let count = 0;
     for (const key of ownKeys(raw.errors)) {
+        const fieldErrors = raw.errors[key]!;
+        if (!fieldErrors.length) continue;
         if (count++ >= options.maxItems || !budget.key(key) || !budget.take()) {
             budget.truncated = true;
             break;
         }
         const list: Snapshot['errors'][string] = [];
-        for (const error of raw.errors[key]!) {
+        for (const error of fieldErrors) {
             if (list.length >= options.maxItems || !budget.take()) {
                 budget.truncated = true;
                 break;

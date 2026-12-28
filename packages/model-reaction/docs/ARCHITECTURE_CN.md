@@ -110,8 +110,8 @@ selector 缓存及上报辅助函数作为 `react/selectors.ts` 的私有实现�
 setField ─┐
           ├─> runBatch
 setFields ┘     ├─ prepareFieldWrites：先解析整批 schema，再各执行一次 transform
-                ├─ createValidationSnapshot：构造共享的浅冻结候选数据
                 ├─ validateAndCommit：校验各字段，提交有效值或记录 dirtyData
+                │  └─ 第一个带校验规则的字段创建整批共享的候选快照
                 ├─ 等待所有字段结束，包括异常拒绝
                 ├─ 用真实变更字段触发一次 reaction pass
                 └─ 释放批次任务；settled() 因而覆盖整批工作
@@ -121,7 +121,7 @@ setFields ┘     ├─ prepareFieldWrites：先解析整批 schema，再各执
   在 `runBatch()` 释放 compute 任务后，通过 `finally` 等待 `settled()`，异常路径
   同样收尾。正常完成时检查本轮结果与当前 dirty、errors，发送
   `validation:complete` 并返回；不会为这个等待再登记任务。
-  只刷新校验错误，保留 `reaction_error`；新的显式写入和 computed 写回继续沿用
+  刷新校验规则产生的错误，保留计算或 action 产生的错误。新的显式写入和 computed 写回继续沿用
   原有的错误重置行为。
 - `setField()` / `setFields()` 在批次结束后返回，下游工作可能仍在进行。完整校验
   等待全部追踪工作，不重复校验，也不在创建候选快照前隐式等待。
@@ -130,7 +130,7 @@ setFields ┘     ├─ prepareFieldWrites：先解析整批 schema，再各执
 - 每个字段的校验请求 ID 独立递增，新鲜度只比较同字段请求，不再维护全局请求计数器。
   批次在调用任何验证器前预留全部字段的 ID。重入的新写入使预留 ID 过期，
   过期条目既不清除错误，也不再校验或提交。
-- `validateAndCommit()` 接收校验快照，成功提交后通知调用端。批次收集真实变更字段，
+- `validateAndCommit()` 只在字段有规则时读取校验快照，成功提交后通知调用端。批次收集真实变更字段，
   统一触发一次 reaction；reaction 写回把真实变更或初始化继续传给下游。外层批次
   或已调度的 reaction 追踪整次写入，包括字段校验；字段不再额外登记待处理任务。
 - 有效提交先清除 dirty 条目，再通知监听者。只有值变化时才更新 data、使其快照失效并

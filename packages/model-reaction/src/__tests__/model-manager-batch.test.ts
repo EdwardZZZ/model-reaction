@@ -1,4 +1,5 @@
 import { createModel, Model, ModelEvents, ModelReturn } from '../index';
+import * as writePreparation from '../core/write-preparation';
 import { formatValidationErrors, ValidationRules } from '../validation';
 
 describe('ModelManager - Batch Operations (setFields)', () => {
@@ -193,6 +194,32 @@ describe('ModelManager - Batch Operations (setFields)', () => {
             }
         }
     );
+
+    test('builds a candidate snapshot only when a write has validation rules', async () => {
+        const buildSnapshot = jest.spyOn(writePreparation, 'createValidationSnapshot');
+        const local = createModel({
+            source: { type: 'number' },
+            derived: {
+                type: 'number', validator: [],
+                reaction: { fields: ['source'], computed: ({ source }) => source * 2 },
+            },
+            limit: {
+                type: 'number', validator: [ValidationRules.number],
+            },
+        });
+        try {
+            await local.setField('source', 1);
+            await local.settled();
+            expect(local.getField('derived')).toBe(2);
+            expect(buildSnapshot).not.toHaveBeenCalled();
+            await local.setFields({ source: 3, limit: 10 });
+            await local.settled();
+            expect(buildSnapshot).toHaveBeenCalledTimes(1);
+        } finally {
+            local.dispose();
+            buildSnapshot.mockRestore();
+        }
+    });
 
     test('rejects unknown batch keys before transform or validation starts', async () => {
         const transform = jest.fn((value) => value);

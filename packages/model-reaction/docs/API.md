@@ -148,9 +148,11 @@ create dependencies or trigger recalculation.
 > or custom `Rule` when values must be checked at runtime.
 >
 > **Reaction output is validated.** A field's `reaction.computed` result is
-> committed through the same validate-then-commit path as `setField`. If the
-> derived field declares a `validator` and the computed value fails it, `data`
-> keeps its previous value and the computed value is stored in `dirtyData`.
+> committed through the same validate-then-commit path as `setField`. Its
+> `condition` and `validate` callbacks share a shallow-frozen snapshot where
+> `data[field]` holds the transformed computed value and other fields hold
+> their committed values. If validation fails, the field keeps its previous
+> committed value and the transformed value is stored in `dirtyData`.
 > Successful validation and commit queue the reaction's actions for execution
 > after calculation settles, deduplicating pending functions by reference.
 > A failed value fires neither the derived field's change nor its `action`.
@@ -431,9 +433,10 @@ actions, and writebacks. The wait is global: overlapping work and already
 running actions from earlier flushes are included. There is no
 implicit wait before taking the candidate snapshot.
 
-Full validation refreshes validation errors but preserves existing
-`reaction_error` entries, including initialization failures and settled action
-rejections. Checking the old committed value cannot establish that the failed
+Full validation refreshes every validator's errors, including those from a
+custom rule named `reaction_error`. It preserves errors raised by a computation
+or action, including initialization failures and settled action rejections.
+Checking the old committed value cannot establish that the failed
 reaction recovered, so those errors still make the result `false`.
 `validateAll()` does not retry computations or actions whose inputs are unchanged.
 To recover, change the dependencies so the reaction runs again, or explicitly
