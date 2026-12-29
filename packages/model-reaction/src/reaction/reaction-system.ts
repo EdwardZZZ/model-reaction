@@ -6,6 +6,7 @@ import {
     SKIP_REACTION,
     ValidationError,
 } from '../types';
+import { describeError } from '../describe-error';
 import { eachReactionEdge } from './reaction-graph';
 import { PendingTasks } from '../core/pending-tasks';
 import { ActionExecutor } from './action-executor';
@@ -196,19 +197,19 @@ export class ReactionSystem {
 
     private handleReactionError(field: string, error: unknown): void {
         if (this.disposed) return;
-        const originalError = error instanceof Error ? error : new Error(String(error));
+        const { message, originalError } = describeError(error);
         const modelError: ModelError = {
             code: 'reaction_error',
             field,
-            message: originalError.message,
-            originalError,
+            message,
+            originalError: originalError ?? new Error(message),
         };
         // Record the failure under the field the reaction computes, so it is
         // visible before subscribers receive the reaction error event.
         this.callbacks.setError(field, {
             field,
             rule: 'reaction_error',
-            message: modelError.message,
+            message,
         });
         this.callbacks.reportError(ModelEvents.REACTION_ERROR, modelError);
     }

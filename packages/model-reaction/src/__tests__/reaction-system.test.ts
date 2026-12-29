@@ -1185,9 +1185,23 @@ describe('ReactionSystem - lifecycle and rejected actions', () => {
     });
 
     test.each(['computed', 'action'] as const)(
-        'normalizes non-Error %s failures and recovers on the next update',
+        'reports %s failures and recovers on the next update',
         async (stage) => {
-            for (const reason of [null, undefined, 'offline', new Error('failed')]) {
+            const unreadableError = Object.defineProperty(new Error(), 'message', {
+                get() { throw new Error('message is unavailable'); },
+            });
+            const revoked = Proxy.revocable({}, {});
+            revoked.revoke();
+            const cases = [
+                [null, 'null'],
+                [undefined, 'undefined'],
+                ['offline', 'offline'],
+                [new Error('failed'), 'failed'],
+                [Object.create(null), 'Error details unavailable'],
+                [unreadableError, 'Error details unavailable'],
+                [revoked.proxy, 'Error details unavailable'],
+            ] as const;
+            for (const [reason, message] of cases) {
                 const laterAction = jest.fn();
                 const model = createModel({
                     source: { type: 'number' },
@@ -1215,9 +1229,6 @@ describe('ReactionSystem - lifecycle and rejected actions', () => {
                 try {
                     await model.setField('source', 1);
                     await model.settled();
-                    const message = reason instanceof Error
-                        ? reason.message
-                        : String(reason);
                     expect(onError).toHaveBeenCalledTimes(1);
                     expect(onError).toHaveBeenCalledWith(expect.objectContaining({
                         code: 'reaction_error',
@@ -1228,11 +1239,13 @@ describe('ReactionSystem - lifecycle and rejected actions', () => {
                     expect(snapshots).toEqual([[
                         { field: 'target', rule: 'reaction_error', message },
                     ]]);
+                    expect(await model.validateAll()).toBe(false);
                     await model.setField('source', 2);
                     await model.settled();
                     expect(model.getField('target')).toBe(2);
                     expect(laterAction).toHaveBeenCalledTimes(1);
                     expect(model.validationErrors.target).toEqual([]);
+                    expect(await model.validateAll()).toBe(true);
                 } finally {
                     model.dispose();
                 }

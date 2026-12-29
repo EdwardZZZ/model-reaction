@@ -66,6 +66,32 @@ describe('ModelManager - full validation settlement', () => {
         }
     );
 
+    const throwUnreadableValue = (): never => {
+        throw Object.create(null);
+    };
+    test.each([
+        ['condition', { condition: throwUnreadableValue }, 'condition_error', 'Validation condition failed'],
+        ['sync validator', { validate: throwUnreadableValue }, 'validation_error', 'Validation failed'],
+        ['async validator', { validate: async () => throwUnreadableValue() }, 'validation_error', 'Validation failed'],
+    ] as const)(
+        'keeps the dirty value on an unreadable failure from the %s',
+        async (_stage, callbacks, rule, prefix) => {
+            const model = own(createModel({
+                amount: {
+                    type: 'number', default: 0,
+                    validator: [{ type: 'check', message: 'invalid', validate: () => true, ...callbacks }],
+                },
+            }));
+            expect(await model.setField('amount', 10)).toBe(false);
+            expect(await model.validateAll()).toBe(false);
+            expect(model.data.amount).toBe(0);
+            expect(model.getDirtyData()).toEqual({ amount: 10 });
+            expect(model.validationErrors.amount).toEqual([
+                { field: 'amount', rule, message: `${prefix}: Error details unavailable` },
+            ]);
+        }
+    );
+
     test('refreshes a custom validator named reaction_error on each full validation', async () => {
         const model = own(createModel({
             approved: { type: 'boolean', default: false },

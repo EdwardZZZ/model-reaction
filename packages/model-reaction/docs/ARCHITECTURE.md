@@ -11,6 +11,7 @@ behavior is specified by [API.md](API.md), [REACT.md](REACT.md), and the READMEs
 src/
 ├── index.ts                 # Core factory and public exports
 ├── types.ts                 # Public contracts and private type helpers
+├── describe-error.ts        # Shared inspection of thrown values
 ├── core/
 │   ├── model-manager.ts     # State ownership and the write pipeline
 │   ├── write-preparation.ts

@@ -3,6 +3,7 @@ import type {
     ValidationError,
     Validator,
 } from '../types';
+import { describeError } from '../describe-error';
 
 /** Sequential first-error validation; the model owns error freshness and storage. */
 export async function validateField(
@@ -44,8 +45,7 @@ export async function validateField(
                 : raceTimeout(Promise.resolve(result), field, timeout));
             return ok ? true : fail(validator.type, validator.message);
         } catch (err) {
-            const detail = err instanceof Error ? err.message : String(err);
-            return fail('validation_error', `Validation failed: ${detail}`);
+            return fail('validation_error', `Validation failed: ${describeError(err).message}`);
         }
     };
 
@@ -54,8 +54,7 @@ export async function validateField(
         try {
             if (validator.condition && !validator.condition(data)) continue;
         } catch (err) {
-            const detail = err instanceof Error ? err.message : String(err);
-            return fail('condition_error', `Validation condition failed: ${detail}`);
+            return fail('condition_error', `Validation condition failed: ${describeError(err).message}`);
         }
         if (!(await runValidator(validator)) || !isCurrent()) return false;
     }

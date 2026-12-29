@@ -11,6 +11,7 @@
 src/
 ├── index.ts                 # 核心工厂与公开导出
 ├── types.ts                 # 公开契约与私有类型辅助
+├── describe-error.ts        # 校验与 reaction 共用的异常信息提取
 ├── core/
 │   ├── model-manager.ts     # 状态所有权与写入流程
 │   ├── write-preparation.ts
