@@ -9,13 +9,22 @@ void React;
 
 import { createModel } from 'model-reaction';
 import { Field, ModelProvider } from 'model-reaction/react';
+import { Rule } from 'model-reaction/validation';
 
+const plans = ['free', 'pro'] as const;
 interface User {
-    plan: 'free' | 'pro';
+    plan: typeof plans[number];
+}
+
+function isPlan(value: unknown): value is User['plan'] {
+    return plans.some((plan) => plan === value);
 }
 
 const userModel = createModel<User>({
-    plan: { type: 'enum', values: ['free', 'pro'], default: 'free' },
+    plan: {
+        type: 'enum', values: plans, default: 'free',
+        validator: [new Rule('plan', 'Choose a listed plan.', isPlan)],
+    },
 });
 
 export function PlanFieldDemo() {
@@ -26,9 +35,10 @@ export function PlanFieldDemo() {
                     <label>
                         <select
                             value={value}
-                            onChange={(e) =>
-                                setValue(e.target.value as User['plan'])
-                            }
+                            onChange={(e) => {
+                                const plan = e.currentTarget.value;
+                                if (isPlan(plan)) void setValue(plan);
+                            }}
                             aria-invalid={meta.errors.length > 0}
                         >
                             <option value="free">Free</option>

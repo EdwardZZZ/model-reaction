@@ -112,6 +112,9 @@ server acceptance, publish the accepted entity to the store.
 | zustand owns global UI state; a model owns editor fields | [zustand snippet](../examples/react-best-practices/7-10-2-with-zustand.tsx) |
 | Redux Toolkit owns application entities; a model handles form editing | [Redux snippet](../examples/react-best-practices/7-10-3-with-redux.tsx) |
 
+The Redux snippet reuses the [submission form](../examples/react-best-practices/7-6-submission-flow.tsx).
+Copy both files together and supply your application's selector, save request, and action creator.
+
 Avoid maintaining two independently editable copies of the same form fields.
 Keep editing text and UI flags local where appropriate; see
 [controlled inputs](REACT.md#controlled-inputs-under-strict--async-validation).
@@ -120,7 +123,7 @@ These integrations are optional; the library does not install either store.
 ## Measuring Performance
 
 The repository includes an exploratory
-[model-vs-zustand benchmark](../benchmarks/model-vs-zustand.ts). From the
+[model-vs-zustand benchmark](https://github.com/EdwardZZZ/model-reaction/blob/main/packages/model-reaction/benchmarks/model-vs-zustand.ts). From the
 repository root, with `tsx` and `zustand` available:
 
 ```bash

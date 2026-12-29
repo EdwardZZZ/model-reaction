@@ -293,8 +293,7 @@ React Activity 隐藏时保留同一草稿会话。在途写入会持续观察�
 IME composition 仍是独立问题，当前 Hook 尚未协调 composition 事件。
 
 > 需要 committed value 语义或绑定非文本控件时，使用更低层的
-> `useModelFieldState`。可运行的集成示例见 demo 应用
-> （`packages/demo/src/TextField.tsx`）。
+> `useModelFieldState`。数量滑块的绑定方式见[随包 React 示例](../examples/react-bindings.tsx)。
 
 ### 字段类型契约
 
@@ -350,7 +349,7 @@ setup/cleanup 周期：每次 setup 创建新 model，对应 cleanup 释放该�
 
 ```tsx
 import { useEffect, useState, type ReactNode } from 'react';
-import { ModelProvider } from 'model-reaction/react';
+import { ModelProvider, useModel, useModelField } from 'model-reaction/react';
 import { createModel, type ModelReturn } from 'model-reaction';
 
 interface User {
@@ -360,7 +359,7 @@ interface User {
 function UserModelOwner({ children }: { children: ReactNode }) {
     const [model, setModel] = useState<ModelReturn<User> | null>(null);
     useEffect(() => {
-        const owned = createModel<User>({ /* ... */ });
+        const owned = createModel<User>({ name: { type: 'string', default: '' } });
         setModel(owned);
         return () => owned.dispose();
     }, []);
@@ -370,12 +369,13 @@ function UserModelOwner({ children }: { children: ReactNode }) {
 
 // 挂在需要共享 model 的子树顶部。
 function App() {
-    return (
-        <UserModelOwner>
-            <ProfilePage />
-            <SettingsPage />
-        </UserModelOwner>
-    );
+    return <UserModelOwner><UserName /></UserModelOwner>;
+}
+
+function UserName() {
+    const user = useModel<User>();
+    const name = useModelField(user, 'name');
+    return <span>{name}</span>;
 }
 ```
 
@@ -383,7 +383,7 @@ function App() {
 - React commit 后才创建 model，因此被 React 放弃的 render 不会遗留 model。
 - 每次 effect setup 创建一个 model，对应 cleanup 释放同一个实例；model
   就绪后子组件才会挂载。
-- 相关单测见 [`react-provider.test.tsx`](../src/__tests__/react-provider.test.tsx)
+- 相关单测见 [`react-provider.test.tsx`](https://github.com/EdwardZZZ/model-reaction/blob/main/packages/model-reaction/src/__tests__/react-provider.test.tsx)
   中的 "Provider-owned model dispose lifecycle"。
 
 ### 修复 B：per-route 实例
@@ -588,7 +588,9 @@ async function onSubmit() {
 提交；它们属于输入层，不在模型检查范围内。完整校验只运行一次，相关跨字段修正
 应先完成。失败与生命周期细节见 [校验契约](API_CN.md#验证)。
 
-见 [提交 Recipe](../examples/react-best-practices/7-6-submission-flow.tsx)。
+[可运行的提交表单](../examples/README_CN.md#试用提交表单)允许用户在邮箱仍在校验时点击提交。
+表单锁住输入，核对校验通过的邮箱与浏览器实际提交的文字，并在 `finally` 中解锁，
+让用户能修改输入或在保存失败后重试。
 
 ## SSR 与并发渲染
 
@@ -602,5 +604,5 @@ React state 追踪当前绑定尚未结束的写入。切换 model 或字段会�
 selector Hooks 使用各自 render 的 selector，被放弃的 render 不会替换已提交的 selector。
 
 [CLI runner](../examples/react-bindings-runner.tsx) 执行 SSR 冒烟检查；
-挂载后的订阅与 StrictMode 行为由 [Provider 测试](../src/__tests__/react-provider.test.tsx)
-和 [selector 测试](../src/__tests__/react-selectors.test.tsx) 覆盖。
+挂载后的订阅与 StrictMode 行为由 [Provider 测试](https://github.com/EdwardZZZ/model-reaction/blob/main/packages/model-reaction/src/__tests__/react-provider.test.tsx)
+和 [selector 测试](https://github.com/EdwardZZZ/model-reaction/blob/main/packages/model-reaction/src/__tests__/react-selectors.test.tsx) 覆盖。

@@ -7,6 +7,7 @@
 | 查询公开方法、校验、reaction、事件或破坏性迁移 | [API 参考](API_CN.md) |
 | 使用异步校验、跨字段规则、Schema 组合与测试建议 | [高级用法](ADVANCED_CN.md) |
 | 绑定输入、选择 selector Hook、管理生命周期或提交 React 表单 | [React 绑定](REACT_CN.md) |
+| 在异步校验期间提交，验证连续点击只保存一次 | [运行或复制提交表单](../examples/README_CN.md#试用提交表单) |
 | 选择或组合 model-reaction、zustand、Redux Toolkit | [对比与集成](COMPARISON_CN.md) |
 | 启用浏览器扩展或了解其私有协议 | [DevTools](DEVTOOLS_CN.md) |
 | 定位源码模块、了解实现决策 | [源码架构](ARCHITECTURE_CN.md) |

@@ -82,8 +82,8 @@ panel           （React UI：数据树 · 含派生值的依赖关系图 · 时
 ```
 
 按需开启的包装入口和内部 hook 契约统一位于
-[src/devtools/index.ts](../src/devtools/index.ts)，该文件只导出 `createModel`；扩展位于
-[packages/devtools](../../devtools)。包根（`model-reaction`）不引用 DevTools
+[src/devtools/index.ts](https://github.com/EdwardZZZ/model-reaction/blob/main/packages/model-reaction/src/devtools/index.ts)，该文件只导出 `createModel`；扩展位于
+[packages/devtools](https://github.com/EdwardZZZ/model-reaction/tree/main/packages/devtools)。包根（`model-reaction`）不引用 DevTools
 集成代码。
 
 ## 在应用中启用
@@ -95,7 +95,7 @@ panel           （React UI：数据树 · 含派生值的依赖关系图 · 时
 // import { createModel } from 'model-reaction';
 import { createModel } from 'model-reaction/devtools';
 
-const model = createModel(schema); // 现在会出现在面板中
+const model = createModel({ name: { type: 'string', default: 'Ada' } });
 ```
 
 hook 支持自动 selector 观测时，`model.data` 会使用稳定的浅层 Proxy，保留普通读取、
@@ -190,9 +190,9 @@ React 面板）及注册面板的 DevTools 页面打包进 `packages/devtools/di
 的公共 API（`data` / `getDirtyData()` / `validationErrors` / `on`）以及它收到的 schema 来
 读取模型 —— 无需访问 `ModelManager` 的任何内部。
 
-模型注册契约见 [src/devtools/index.ts](../src/devtools/index.ts)，React 上报契约见
-[src/react/selectors.ts](../src/react/selectors.ts)，采集实现及私有类型见
-[src/devtools/selector-observer.ts](../src/devtools/selector-observer.ts)：
+模型注册契约见 [src/devtools/index.ts](https://github.com/EdwardZZZ/model-reaction/blob/main/packages/model-reaction/src/devtools/index.ts)，React 上报契约见
+[src/react/selectors.ts](https://github.com/EdwardZZZ/model-reaction/blob/main/packages/model-reaction/src/react/selectors.ts)，采集实现及私有类型见
+[src/devtools/selector-observer.ts](https://github.com/EdwardZZZ/model-reaction/blob/main/packages/model-reaction/src/devtools/selector-observer.ts)：
 
 ```ts
 interface ModelReactionDevtoolsHook {
@@ -246,10 +246,10 @@ agent 将列表附加到发送给面板的快照：
 observer 采集去重后的字符串键，包括数字属性名。面板叠加派生节点和连线，不修改 schema 图；
 未知字段会被忽略，同一来源只生成一条箭头。
 
-依赖图由 schema 经一个共享原语 [`eachReactionEdge`](../src/reaction/reaction-graph.ts) 推导，它是
+依赖图由 schema 经一个共享原语 [`eachReactionEdge`](https://github.com/EdwardZZZ/model-reaction/blob/main/packages/model-reaction/src/reaction/reaction-graph.ts) 推导，它是
 「如何把 `reaction.fields` 读成边」的唯一定义处。核心的 reaction 调度器（`collectReactions`）
 使用同一个原语，且有一个锁定测试
-（[reaction-graph.test.ts](../src/__tests__/reaction-graph.test.ts)）断言：原语、运行时索引、
+（[reaction-graph.test.ts](https://github.com/EdwardZZZ/model-reaction/blob/main/packages/model-reaction/src/__tests__/reaction-graph.test.ts)）断言：原语、运行时索引、
 DevTools 图在覆盖的 Schema 中一致。图的 Schema 部分表达声明的计算依赖，
 React 观测再叠加采集到的输入；二者均不推断 action 闭包读写或实时执行状态。
 每个已注册模型只构建一次字段元数据，依赖图直接从同一份依赖列表投影，

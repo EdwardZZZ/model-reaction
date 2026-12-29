@@ -104,13 +104,16 @@ Redux 与 zustand。模型所有权和输入绑定统一见 [React 绑定](REACT
 | zustand 管理全局 UI 状态，model 管理编辑器字段 | [zustand 片段](../examples/react-best-practices/7-10-2-with-zustand.tsx) |
 | Redux Toolkit 管理应用实体，model 处理表单编辑 | [Redux 片段](../examples/react-best-practices/7-10-3-with-redux.tsx) |
 
+Redux 片段复用[提交表单](../examples/react-best-practices/7-6-submission-flow.tsx)。
+将两个文件复制到同一目录，接入应用已有的 selector、保存接口和 action creator。
+
 避免维护两份可以独立编辑的相同表单字段。编辑文本和 UI 标记按需保留在局部，
 具体见[受控输入](REACT_CN.md#严格--异步校验下的受控输入)。
 这些集成为可选项，库不安装对应 store。
 
 ## 性能测量
 
-仓库提供探索性的 [model-vs-zustand benchmark](../benchmarks/model-vs-zustand.ts)。
+仓库提供探索性的 [model-vs-zustand benchmark](https://github.com/EdwardZZZ/model-reaction/blob/main/packages/model-reaction/benchmarks/model-vs-zustand.ts)。
 确保 `tsx` 与 `zustand` 可用后，在仓库根目录执行：
 
 ```bash

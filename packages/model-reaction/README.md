@@ -47,7 +47,7 @@ Copy this into your prompt or add it to your project's `AGENTS.md` or editor rul
 > runtime behavior against the corresponding guide. Run this project's type
 > check and relevant tests before finishing.
 
-When working in this monorepo, read the root [`AGENTS.md`](../../AGENTS.md);
+When working in this monorepo, read the root [`AGENTS.md`](https://github.com/EdwardZZZ/model-reaction/blob/main/AGENTS.md);
 library implementation changes also follow this package's [`AGENTS.md`](AGENTS.md).
 The historical consumer evaluation under `evaluations/ai-integration` targets a
 local 1.2.0 build, so check the current package and installed declarations for
@@ -56,7 +56,7 @@ current API behavior.
 | Task | Example to start with |
 | --- | --- |
 | Keep typed text visible when async validation rejects it | [React input and error display](examples/react-bindings.tsx) with `useDraftField` |
-| Wait for reactions to finish before validating a submission | [Form submission](examples/react-best-practices/7-6-submission-flow.tsx) with `settled()` followed by `validateAll()` |
+| Submit a React form during async validation and guard against duplicate saves | [Runnable form submission example](examples/README.md#try-the-submission-form) |
 | Split a schema into modules and preserve enum inference | [Schema composition recipe](examples/schema-composition/SCHEMA_COMPOSITION.md) |
 
 ## Quick Start
@@ -183,8 +183,11 @@ committed state.
 
 ```typescript
 user.getDirtyData();   // values that failed validation
-user.clearDirtyData(); // reset
+user.clearDirtyData(); // discard the rejected values
 ```
+
+To clear a field's validation error, correct the field or revalidate a valid
+value. See [validation](docs/API.md#validation).
 
 ### Events
 

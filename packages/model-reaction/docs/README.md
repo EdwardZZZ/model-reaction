@@ -7,6 +7,7 @@
 | Look up public methods, validation, reactions, events, or breaking migrations | [API reference](API.md) |
 | Apply async validation, cross-field rules, schema composition, and testing guidance | [Advanced usage](ADVANCED.md) |
 | Bind inputs, choose selector Hooks, manage ownership, or submit a React form | [React bindings](REACT.md) |
+| Submit during async validation and verify that a double-click saves once | [Run or copy the submission form](../examples/README.md#try-the-submission-form) |
 | Choose or combine model-reaction, zustand, and Redux Toolkit | [Comparison and integration](COMPARISON.md) |
 | Enable the browser extension or understand its private protocol | [DevTools](DEVTOOLS.md) |
 | Locate source modules and understand implementation decisions | [Source architecture](ARCHITECTURE.md) |

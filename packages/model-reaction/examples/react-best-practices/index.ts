@@ -4,10 +4,7 @@ export * from './7-2bis-model-computed';
 export * from './7-3-model-provider';
 export * from './7-4-field-render-prop';
 export * from './7-5-touched';
-export {
-    SubmitButton as SubmitFlowButton,
-    userModel as submitFlowUserModel,
-} from './7-6-submission-flow';
+export { EmailSettingsExample, EmailSettingsForm } from './7-6-submission-flow';
 export * from './7-8-lifecycle';
 export * from './7-10-2-with-zustand';
 export * from './7-10-3-with-redux';

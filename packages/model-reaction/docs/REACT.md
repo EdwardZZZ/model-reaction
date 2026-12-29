@@ -326,8 +326,8 @@ format. The hook is SSR-compatible. IME composition handling remains a separate
 concern; this hook does not currently coordinate composition events.
 
 > Use the lower-level `useModelFieldState` when you need committed-value
-> semantics or are binding a non-text control. A runnable integration lives in
-> the demo app (`packages/demo/src/TextField.tsx`).
+> semantics or are binding a non-text control. See the quantity slider in
+> [the bundled React example](../examples/react-bindings.tsx).
 
 ### Field-type contract
 
@@ -390,7 +390,7 @@ because effects do not run during server rendering.
 
 ```tsx
 import { useEffect, useState, type ReactNode } from 'react';
-import { ModelProvider } from 'model-reaction/react';
+import { ModelProvider, useModel, useModelField } from 'model-reaction/react';
 import { createModel, type ModelReturn } from 'model-reaction';
 
 interface User {
@@ -400,7 +400,7 @@ interface User {
 function UserModelOwner({ children }: { children: ReactNode }) {
     const [model, setModel] = useState<ModelReturn<User> | null>(null);
     useEffect(() => {
-        const owned = createModel<User>({ /* ... */ });
+        const owned = createModel<User>({ name: { type: 'string', default: '' } });
         setModel(owned);
         return () => owned.dispose();
     }, []);
@@ -410,12 +410,13 @@ function UserModelOwner({ children }: { children: ReactNode }) {
 
 // Mount once near the top of the subtree that needs the model.
 function App() {
-    return (
-        <UserModelOwner>
-            <ProfilePage />
-            <SettingsPage />
-        </UserModelOwner>
-    );
+    return <UserModelOwner><UserName /></UserModelOwner>;
+}
+
+function UserName() {
+    const user = useModel<User>();
+    const name = useModelField(user, 'name');
+    return <span>{name}</span>;
 }
 ```
 
@@ -424,7 +425,7 @@ Why this works:
   abandons cannot leak a model.
 - Each effect setup creates one model and its cleanup disposes that same
   instance. Children mount only after the model is ready.
-- See [`react-provider.test.tsx`](../src/__tests__/react-provider.test.tsx)
+- See [`react-provider.test.tsx`](https://github.com/EdwardZZZ/model-reaction/blob/main/packages/model-reaction/src/__tests__/react-provider.test.tsx)
   → "Provider-owned model dispose lifecycle" for the unit tests that
   pin this behaviour.
 
@@ -658,7 +659,10 @@ or unreplayed text; those belong to the input layer and are outside model checks
 Full validation runs once, so finish related cross-field corrections before it.
 See the [validation contract](API.md#validation) for failure and lifecycle details.
 
-See [the submission recipe](../examples/react-best-practices/7-6-submission-flow.tsx).
+The [runnable submission form](../examples/README.md#try-the-submission-form)
+accepts a submit click while email validation is pending. It locks editing,
+checks the validated email against the text submitted by the browser, and
+unlocks in `finally` so the user can correct the input or retry a failed save.
 
 ## SSR and Concurrent Rendering
 
@@ -675,5 +679,5 @@ render, so an abandoned render cannot replace the committed selector.
 
 The [CLI runner](../examples/react-bindings-runner.tsx) performs an SSR smoke
 check; mounted subscription and StrictMode behavior are covered in
-[provider tests](../src/__tests__/react-provider.test.tsx) and
-[selector tests](../src/__tests__/react-selectors.test.tsx).
+[provider tests](https://github.com/EdwardZZZ/model-reaction/blob/main/packages/model-reaction/src/__tests__/react-provider.test.tsx) and
+[selector tests](https://github.com/EdwardZZZ/model-reaction/blob/main/packages/model-reaction/src/__tests__/react-selectors.test.tsx).

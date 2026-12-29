@@ -15,7 +15,7 @@
  *   合计 50 个字段，最深依赖路径 5 层，且每个派生字段都依赖至少两个上一层字段。
  */
 
-import { createModel, FieldSchema } from 'model-reaction';
+import { createModel, type FieldSchema } from 'model-reaction';
 
 // ---- 1. 程序化构造 50 个字段的 schema ----
 const FIELD_COUNT_PER_LAYER = 10;
@@ -131,7 +131,7 @@ async function runExample() {
     }
     const tBuildEnd = performance.now();
 
-    // 批量写入输入字段，触发 5 层 reaction 级联
+    // 批量写入第一层输入字段，触发后续四层计算
     const tWriteStart = performance.now();
     await Promise.all(models.map(({ input, model }) => model.setFields(input)));
     const tWriteEnd = performance.now();
@@ -171,8 +171,8 @@ async function runExample() {
     console.log('\n耗时统计：');
     console.table([
       { 阶段: `构建 ${RECORD_COUNT} 个 model（共 ${totalFields} 字段）`, 耗时: fmt(tBuildEnd - tBuildStart) },
-      { 阶段: `setFields 写入 + reaction 级联（约 ${reactionCount} 次 reaction）`, 耗时: fmt(tWriteEnd - tWriteStart) },
-      { 阶段: 'settled 等待', 耗时: fmt(tSettleEnd - tSettleStart) },
+      { 阶段: 'setFields 输入写入', 耗时: fmt(tWriteEnd - tWriteStart) },
+      { 阶段: `settled 等待剩余工作（共 ${reactionCount} 个派生字段）`, 耗时: fmt(tSettleEnd - tSettleStart) },
       { 阶段: '总耗时', 耗时: fmt(tTotalEnd - tTotalStart) },
     ]);
   } finally {

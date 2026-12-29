@@ -1,13 +1,16 @@
-import { createModel } from 'model-reaction';
+import assert from 'node:assert/strict';
+import { createModel, SKIP_REACTION } from 'model-reaction';
 
 interface Product {
   price: number;
   quantity: number;
   total: number;
   discount: number;
+  quoteEnabled: boolean;
   finalTotal: number;
 }
 
+let quoteNotifications = 0;
 // 定义带反应的模型架构
 const productModel = createModel<Product>({
   price: {
@@ -33,13 +36,16 @@ const productModel = createModel<Product>({
     type: 'number',
     default: 0
   },
+  quoteEnabled: { type: 'boolean', default: true },
   finalTotal: {
     type: 'number',
     default: 0,
     reaction: {
-      fields: ['total', 'discount'],
-      computed: (values) => values.total * (1 - values.discount / 100),
+      fields: ['total', 'discount', 'quoteEnabled'],
+      computed: ({ total, discount, quoteEnabled }) =>
+        quoteEnabled ? total * (1 - discount / 100) : SKIP_REACTION,
       action: [({ field, value }) => {
+        quoteNotifications++;
         console.log(`${field} 更新为: ${value}`);
       }]
     }
@@ -65,6 +71,19 @@ async function runExample() {
     await productModel.setField('discount', 20);
     await productModel.settled();
     console.log('最终支付金额:', productModel.getField('finalTotal'));
+
+    // 暂停报价时，基础总价继续更新，保留上一份报价，也不再通知。
+    const beforePause = quoteNotifications;
+    await productModel.setFields({ quoteEnabled: false, price: 120 });
+    await productModel.settled();
+    assert.equal(productModel.data.total, 600);
+    assert.equal(productModel.data.finalTotal, 400);
+    assert.equal(quoteNotifications, beforePause);
+
+    await productModel.setField('quoteEnabled', true);
+    await productModel.settled();
+    assert.equal(productModel.data.finalTotal, 480);
+    assert.equal(quoteNotifications, beforePause + 1);
   } finally {
     productModel.dispose();
   }

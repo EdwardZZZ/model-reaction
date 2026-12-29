@@ -18,6 +18,20 @@ The workspace contains three packages: `model-reaction` (published library),
 `model-reaction-devtools` (extension), and `model-reaction-demo` (example app).
 Run package scripts from the repository root with `pnpm --filter <package>`.
 
+## When an application depends on model-reaction
+
+Put this rule in the consuming application's own `AGENTS.md` or editor rules:
+
+> When using `model-reaction`, open `node_modules/model-reaction/docs/README.md`
+> (or `docs/README_CN.md` in that package) from the application that imports it.
+> Start with one bundled example for the task. Import from public package entries,
+> check signatures against the installed declarations, and confirm runtime behavior
+> in the matching guide. Run the application's typecheck and relevant behavior tests.
+
+For React submission, start with the [working form](packages/model-reaction/examples/react-best-practices/7-6-submission-flow.tsx).
+Exercise a rejected draft submitted during validation and a corrected draft
+submitted twice. Check the saved payload and the number of save calls.
+
 ## Library facts that commonly affect implementations
 
 - The current checkout's library package version is declared in
@@ -30,8 +44,10 @@ Run package scripts from the repository root with `pnpm --filter <package>`.
 - Writes are asynchronous. Await setters before reading their committed result.
   For form submission, await `settled()` and then `validateAll()`; do not await
   either from that same model's validator or action.
-- A failed write resolves `false` and records rejected values in dirty data;
-  exceptional writes reject. Schema defaults are seeded without validation.
+- A validation failure resolves `false` and records the rejected value in dirty data.
+  An in-flight write can also resolve `false` if a newer write supersedes it or
+  its model is disposed. Writes started after disposal reject. Schema defaults
+  are seeded without validation.
 - `computed` is synchronous and pure. Put side effects in actions. Use
   `SKIP_REACTION` when the reaction should not validate, write, or trigger actions.
 - React text inputs should normally use `useDraftField`; model owners dispose

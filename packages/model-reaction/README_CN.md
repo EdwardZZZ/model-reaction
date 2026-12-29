@@ -44,14 +44,14 @@ npm 包已附带[文档导航](docs/README_CN.md)、示例和 TypeScript 类型�
 > 按当前任务选一个随包示例。从公开入口导入，用已安装包的 `.d.ts` 核对调用签名，
 > 用对应文档确认运行时行为。完成后运行本项目的类型检查和相关测试。
 
-在此 monorepo 内工作时，先读根目录 [`AGENTS.md`](../../AGENTS.md)；修改库实现时，
+在此 monorepo 内工作时，先读根目录 [`AGENTS.md`](https://github.com/EdwardZZZ/model-reaction/blob/main/AGENTS.md)；修改库实现时，
 还要遵守本包的 [`AGENTS.md`](AGENTS.md)。`evaluations/ai-integration` 中的历史消费端
 评测针对本地构建的 1.2.0；判断当前 API 时请以当前包和已安装声明为准。
 
 | 要做什么 | 先看哪个示例 |
 | --- | --- |
 | 异步校验失败时保留输入框里的文字 | [React 输入与错误展示](examples/react-bindings.tsx)，使用 `useDraftField` |
-| 提交前等 reaction 执行完再校验 | [表单提交](examples/react-best-practices/7-6-submission-flow.tsx)，先 `settled()`，再 `validateAll()` |
+| 异步校验期间提交 React 表单，并防止重复保存 | [可运行的表单提交示例](examples/README_CN.md#试用提交表单) |
 | 把 Schema 拆成多个模块并保留枚举类型推导 | [Schema 组合示例](examples/schema-composition/SCHEMA_COMPOSITION_CN.md) |
 
 ## 快速上手
@@ -162,8 +162,10 @@ action 与 validator 内不能 await 同一模型的 `settled()` 或 `validateAl
 
 ```typescript
 user.getDirtyData();   // 验证失败的值
-user.clearDirtyData(); // 清空
+user.clearDirtyData(); // 丢弃被拒绝的值
 ```
+
+要清除字段的校验错误，请修正该字段，或重新校验有效值。见[校验契约](docs/API_CN.md#验证)。
 
 ### 事件
 

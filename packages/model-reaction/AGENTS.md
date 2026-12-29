@@ -1,7 +1,23 @@
 # Coding Agent Guide
 
-Read this before modifying the library. [Documentation](docs/README.md) lists
-the owning guides; public contracts live in API, React, and DevTools.
+## Using this package in an application
+
+Open the [documentation index](docs/README.md) or [中文导航](docs/README_CN.md) in
+the package installed by the application. Choose one example for the task:
+
+| Application task | Start with |
+| --- | --- |
+| Bind text inputs and display validation or write errors | [React bindings example](examples/react-bindings.tsx) |
+| Save a React form while validation is pending, prevent duplicate saves, and retry failures | [Runnable submission form](examples/react-best-practices/7-6-submission-flow.tsx) and [run instructions](examples/README.md#try-the-submission-form) |
+| Compose typed schema fragments and replace nested data | [Schema composition](examples/schema-composition/SCHEMA_COMPOSITION.md) |
+| Keep the previous derived value and skip its action | [Pause and resume a quote with `SKIP_REACTION`](examples/reaction-system.ts) |
+
+Copy the relevant example into application code. Use the public import paths in
+the example. The installed `package.json` maps each public entry to its `.d.ts`
+in `exports`. Use those declarations for signatures and the matching guide for
+runtime behavior. Run the application's typecheck and relevant tests.
+
+The sections below guide work on the library in its source repository.
 
 ## 1. Mental Model
 
@@ -81,6 +97,10 @@ items. Returned Promises remain tracked. Never await the same model's
 `settled()` or `validateAll()` inside an action. Details:
 [action queue](docs/API.md#action-queue).
 
+For a React submission, keep the displayed draft on validation failure, check
+input-level write errors, and lock edits and duplicate submits through the save
+attempt. Release the lock in `finally`. See the [submission contract](docs/REACT.md#submission-flow).
+
 Use `useDraftField` for text inputs and show
 `writeError?.message ?? meta.errors[0]?.message` under `showError`. Non-text controls can use
 `useModelFieldState`. Preserve the distinct subscription policies of
@@ -145,6 +165,13 @@ pnpm --filter model-reaction-devtools run test
 ```
 
 Keep English and Chinese document pairs in sync. Public type changes require
-checking [src/types.ts](src/types.ts), exports, implementation, and public
-documentation. [Integration tests](src/__tests__/integration.test.ts) protect
-core documentation scenarios; they do not cover every fenced snippet.
+checking `src/types.ts`, exports, implementation, and public
+documentation. The repository's `src/__tests__/integration.test.ts` exercises
+the core documentation scenarios. Check changed Markdown snippets separately.
+
+For a change to published guidance, run `npm pack --dry-run` from this package
+directory to check that relative links resolve to shipped files. To verify the
+consumer workflow, install the local tarball from `npm pack` in a separate
+application, copy the example there, and check it against the installed types.
+Workspace examples resolve imports to source. The [example index](examples/README.md#validation)
+lists the optional store integrations and the dependencies they use.

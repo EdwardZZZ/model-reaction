@@ -221,17 +221,23 @@ reactions before releasing its calculation task, including rejection paths.
 ### Reactions
 
 A field can have at most one reaction. It runs when one of the fields in its
-`fields` list changes. Arrays, including empty arrays, throw a `TypeError` naming
-the field during construction, before defaults or asynchronous work start:
+`fields` list changes. Passing an array as the `reaction` property, even an empty one,
+throws a `TypeError` naming the field before defaults or asynchronous work start.
 
 ```ts
-total: {
-    type: 'number',
-    reaction: {
-        fields: ['price', 'quantity'],
-        computed: ({ price, quantity }) => price * quantity,
+import { createModel } from 'model-reaction';
+
+const cart = createModel({
+    price: { type: 'number', default: 10 },
+    quantity: { type: 'number', default: 2 },
+    total: {
+        type: 'number', default: 0,
+        reaction: {
+            fields: ['price', 'quantity'],
+            computed: ({ price, quantity }) => price * quantity,
+        },
     },
-}
+});
 ```
 
 `computed` must run synchronously and remain pure: it reads only the
@@ -247,16 +253,18 @@ Return the package-level `SKIP_REACTION` export to conditionally stop the
 current reaction:
 
 ```ts
-import { SKIP_REACTION } from 'model-reaction';
+import { SKIP_REACTION, type Reaction } from 'model-reaction';
 
-computed: ({ enabled, source }) =>
-  enabled ? String(source).trim() : SKIP_REACTION
+const displayLabel = {
+    fields: ['enabled', 'source'],
+    computed: ({ enabled, source }) => enabled ? String(source).trim() : SKIP_REACTION,
+} satisfies Reaction<string, unknown>;
 ```
 
 `SKIP_REACTION` is a normal no-op: the target field is not validated or
 written, `dirtyData` is unchanged, and no `field:change`, downstream reaction,
 or current reaction `action` is triggered. Previously queued functions remain
-in the action queue.
+in the action queue. The [runnable quote example](../examples/reaction-system.ts) checks the saved value and action count when quoting pauses and resumes.
 
 #### Result types
 
@@ -267,11 +275,13 @@ checked. `values` is typed as `Record<string, any>`, so a result read straight
 from it (`(v) => v.name`) is `any` and also passes unchecked.
 
 ```ts
-total: {
+import type { FieldSchema } from 'model-reaction';
+
+const total: FieldSchema<'number'> = {
     type: 'number',
     // ❌ Type error: a number field cannot derive a string.
     reaction: { fields: ['price'], computed: ({ price }) => `${price}` },
-}
+};
 ```
 
 The check is strict: `null` and `undefined` are rejected even when the data
@@ -422,9 +432,9 @@ the full-validation candidate snapshot:
 
 ```ts
 await model.settled();
-const valid = await model.validateAll();
-if (!valid) return;
-await api.save(model.data);
+if (await model.validateAll()) {
+  await api.save(model.data);
+}
 ```
 
 `validateAll()` validates a shared snapshot of committed and dirty values once,
@@ -623,7 +633,9 @@ The core entry exports `createModel`, `ModelEvents`, and `SKIP_REACTION`.
 `model-reaction/validation` exports `ValidationRules`, `Rule`,
 `formatValidationErrors`, and the `ValidationErrorFormatter` type.
 
-For full type definitions, see [`src/types.ts`](../src/types.ts).
+For signatures in an installed package, follow the `types` path for the import
+you use in its [export map](../package.json). The core entry re-exports the model
+and schema contracts from `dist/types/types.d.ts`.
 
 ## Migrating to 2.0.*
 

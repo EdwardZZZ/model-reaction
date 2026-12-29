@@ -183,17 +183,23 @@ transform 抛错也会 reject，不转成普通校验错误或 dirty 输入。�
 ### 反应
 
 每个字段最多配置一个 reaction。`fields` 中任意依赖字段变化时运行。
-数组（包括空数组）会在构造阶段抛出包含字段名的 `TypeError`，早于默认值初始化和
-异步任务启动：
+如果把 `reaction` 属性设为数组（包括空数组），构造阶段会抛出包含字段名的
+`TypeError`，早于默认值初始化和异步任务启动。
 
 ```ts
-total: {
-    type: 'number',
-    reaction: {
-        fields: ['price', 'quantity'],
-        computed: ({ price, quantity }) => price * quantity,
+import { createModel } from 'model-reaction';
+
+const cart = createModel({
+    price: { type: 'number', default: 10 },
+    quantity: { type: 'number', default: 2 },
+    total: {
+        type: 'number', default: 0,
+        reaction: {
+            fields: ['price', 'quantity'],
+            computed: ({ price, quantity }) => price * quantity,
+        },
     },
-}
+});
 ```
 
 `computed` 必须同步执行且保持纯净：只读取 `fields` 中声明的依赖并返回目标字段的
@@ -205,15 +211,18 @@ total: {
 需要有条件地终止当前 reaction 时，返回包入口导出的 `SKIP_REACTION`：
 
 ```ts
-import { SKIP_REACTION } from 'model-reaction';
+import { SKIP_REACTION, type Reaction } from 'model-reaction';
 
-computed: ({ enabled, source }) =>
-  enabled ? String(source).trim() : SKIP_REACTION
+const displayLabel = {
+    fields: ['enabled', 'source'],
+    computed: ({ enabled, source }) => enabled ? String(source).trim() : SKIP_REACTION,
+} satisfies Reaction<string, unknown>;
 ```
 
 返回 `SKIP_REACTION` 是正常的 no-op：不会验证或写入目标字段，不会修改
 `dirtyData`，也不会触发 `field:change`、下游 reaction 或当前 reaction 的
 `action`。此前登记的函数仍保留在 action 队列中。
+[可运行的报价示例](../examples/reaction-system.ts)检查暂停和恢复时的报价与 action 调用次数。
 
 #### 返回值类型
 
@@ -224,11 +233,13 @@ TypeScript 会按字段的 `type` 检查 `computed` 的返回值：
 得到的是 `any`，同样不会被检查。
 
 ```ts
-total: {
+import type { FieldSchema } from 'model-reaction';
+
+const total: FieldSchema<'number'> = {
     type: 'number',
     // ❌ 类型错误：number 字段不能派生出字符串
     reaction: { fields: ['price'], computed: ({ price }) => `${price}` },
-}
+};
 ```
 
 检查是严格的：即使数据类型允许，`null` 和 `undefined` 也会报错。单独定义的
@@ -359,9 +370,9 @@ action 的 `value` 为 `unknown`：仅凭字段标签无法覆盖任意默认值
 
 ```ts
 await model.settled();
-const valid = await model.validateAll();
-if (!valid) return;
-await api.save(model.data);
+if (await model.validateAll()) {
+  await api.save(model.data);
+}
 ```
 
 `validateAll()` 对已提交值与 dirty 值组成的共享快照校验一次，独立提交有效字段，
@@ -541,7 +552,8 @@ const custom = formatValidationErrors(
 `model-reaction/validation` 导出 `ValidationRules`、`Rule`、
 `formatValidationErrors` 和类型 `ValidationErrorFormatter`。
 
-完整类型定义请见 [`src/types.ts`](../src/types.ts)。
+查询已安装包的调用签名时，按[公开导出映射](../package.json)中对应入口的 `types`
+路径打开声明文件。核心入口从 `dist/types/types.d.ts` 重新导出模型与 Schema 类型。
 
 ## 迁移到 2.0.*
 

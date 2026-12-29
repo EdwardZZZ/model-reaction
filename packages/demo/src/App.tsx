@@ -1,14 +1,17 @@
 import { useState } from 'react';
+import { createModel } from 'model-reaction/devtools';
+import { EmailSettingsExample } from '../../model-reaction/examples/react-best-practices/7-6-submission-flow';
 import { ReactionChain } from './scenarios/ReactionChain';
 import { AsyncValidation } from './scenarios/AsyncValidation';
 import { MultiInstance } from './scenarios/MultiInstance';
 
-type TabId = 'chain' | 'async' | 'multi';
+type TabId = 'chain' | 'async' | 'multi' | 'submit';
 
 const TABS: Array<{ id: TabId; label: string }> = [
     { id: 'chain', label: 'Reaction chain' },
     { id: 'async', label: 'Async validation' },
     { id: 'multi', label: 'Multiple instances' },
+    { id: 'submit', label: 'Form submission' },
 ];
 
 export function App() {
@@ -43,6 +46,7 @@ export function App() {
                 {tab === 'chain' && <ReactionChain />}
                 {tab === 'async' && <AsyncValidation />}
                 {tab === 'multi' && <MultiInstance />}
+                {tab === 'submit' && <EmailSettingsExample create={createModel} />}
             </main>
         </div>
     );

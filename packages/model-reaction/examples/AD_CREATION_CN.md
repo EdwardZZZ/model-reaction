@@ -196,7 +196,7 @@ async function submitAd(model: AdDraftModel,
 }
 ```
 
-本例未包含 UI 锁定和网络错误展示；调用方用 `try` / `catch` / `finally` 管理提交状态。
+UI 层如何锁住输入、展示网络错误并在 `finally` 中解锁，见[可运行的提交表单](README_CN.md#试用提交表单)。
 `validateAll()` 已等待计算与 action 收尾，并检查模型 dirty 值与错误；它只做一次
 完整校验，不会因 action 改写预算而自动重验其他字段的跨字段规则。预算等关联修正
 应在完整校验前完成，或同批写入相关字段。

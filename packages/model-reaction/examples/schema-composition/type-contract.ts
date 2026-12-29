@@ -10,7 +10,7 @@ type Note = Expect<Equal<BusinessData['note'], string | undefined>>;
 type Address = Expect<Equal<BusinessData['address'], { city: string }>>;
 type Lines = Expect<Equal<BusinessData['lines'], { sku: string; qty: number }[]>>;
 
-// Compile-only checks; never called by the runner. See ../SCHEMA_COMPOSITION.md.
+// Compile-only checks; never called by the runner. See SCHEMA_COMPOSITION.md.
 function checkSetters(model: BusinessModel) {
   void model.setField('status', 'published');
   void model.setField('note', undefined);

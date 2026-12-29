@@ -96,8 +96,8 @@ panel           (React UI: data tree · dependency graph with derived values · 
 ```
 
 The opt-in wrapper and its internal hook contract live in
-[src/devtools/index.ts](../src/devtools/index.ts), which exports only `createModel`. The extension
-lives under [packages/devtools](../../devtools). The package root
+[src/devtools/index.ts](https://github.com/EdwardZZZ/model-reaction/blob/main/packages/model-reaction/src/devtools/index.ts), which exports only `createModel`. The extension
+lives under [packages/devtools](https://github.com/EdwardZZZ/model-reaction/tree/main/packages/devtools). The package root
 (`model-reaction`) imports none of the integration code.
 
 ## Enabling it in your app
@@ -110,7 +110,7 @@ with an installed DevTools hook.
 // import { createModel } from 'model-reaction';
 import { createModel } from 'model-reaction/devtools';
 
-const model = createModel(schema); // now visible in the panel
+const model = createModel({ name: { type: 'string', default: 'Ada' } });
 ```
 
 With a hook that supports automatic selector observation, `model.data` becomes
@@ -231,9 +231,9 @@ model only through its public API (`data` / `getDirtyData()` /
 `validationErrors` / `on`) plus the schema it was handed — it needs no
 privileged access to `ModelManager` internals.
 
-The registration contract lives in [src/devtools/index.ts](../src/devtools/index.ts);
-React reporting lives in [src/react/selectors.ts](../src/react/selectors.ts);
-collection and its private types live in [src/devtools/selector-observer.ts](../src/devtools/selector-observer.ts):
+The registration contract lives in [src/devtools/index.ts](https://github.com/EdwardZZZ/model-reaction/blob/main/packages/model-reaction/src/devtools/index.ts);
+React reporting lives in [src/react/selectors.ts](https://github.com/EdwardZZZ/model-reaction/blob/main/packages/model-reaction/src/react/selectors.ts);
+collection and its private types live in [src/devtools/selector-observer.ts](https://github.com/EdwardZZZ/model-reaction/blob/main/packages/model-reaction/src/devtools/selector-observer.ts):
 
 ```ts
 interface ModelReactionDevtoolsHook {
@@ -300,10 +300,10 @@ derived nodes and edges without modifying the schema graph; unknown keys are ign
 and duplicate inputs produce one arrow per source.
 
 The dependency graph is derived from the schema through a shared primitive,
-[`eachReactionEdge`](../src/reaction/reaction-graph.ts), which is the single definition of
+[`eachReactionEdge`](https://github.com/EdwardZZZ/model-reaction/blob/main/packages/model-reaction/src/reaction/reaction-graph.ts), which is the single definition of
 how `reaction.fields` is read as edges. The core reaction scheduler
 (`collectReactions`) uses the same primitive, and a lock-in test
-([reaction-graph.test.ts](../src/__tests__/reaction-graph.test.ts)) asserts the
+([reaction-graph.test.ts](https://github.com/EdwardZZZ/model-reaction/blob/main/packages/model-reaction/src/__tests__/reaction-graph.test.ts)) asserts the
 primitive, the runtime index, and the DevTools graph agree for the covered
 schemas. The schema portion of the diagram represents declared calculation
 dependencies; React observations add their collected inputs. Neither infers

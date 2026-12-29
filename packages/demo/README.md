@@ -1,7 +1,7 @@
 # model-reaction demo
 
 A small Vite + React app demonstrating [`model-reaction`](../model-reaction) and
-its [DevTools extension](../devtools) across three scenarios:
+its [DevTools extension](../devtools) across four scenarios:
 
 - **Reaction chain** — `firstName`/`lastName` → `fullName` → `greeting`
   (two derivation layers in the dependency graph), with three named actions
@@ -12,6 +12,11 @@ its [DevTools extension](../devtools) across three scenarios:
   `validating` state and `dirtyData` on rejection.
 - **Multiple instances** — two independent models on one page, exercising the
   DevTools panel's instance picker.
+- **Form submission** — edit a notification email and submit while its availability
+  check is pending. Try `taken@example.com` for a rejection, then enter a new
+  address and double-click **Save email** to see the validated payload saved once.
+  The demo mounts the library's [copyable React form](../model-reaction/examples/react-best-practices/7-6-submission-flow.tsx)
+  with a simulated save service.
 
 Every scenario opts into DevTools by importing `createModel` from
 `model-reaction/devtools`.
@@ -90,7 +95,8 @@ effect and dispose that exact instance in the effect cleanup via
 StrictMode's extra development setup/cleanup cycle disposes the first instance
 before creating the active one.
 
-Each model is mounted at the scenario's form boundary with
+The submission example creates and disposes its model in its owning effect
+and passes the instance directly to the form. The other scenarios mount each model with
 `ModelProvider`. Descendants, including the shared `TextField`, read it through
 `useModel<T>()` instead of receiving it through props. The multi-instance
 scenario lets each line-item card create, provide, and dispose its own model, so

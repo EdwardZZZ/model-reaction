@@ -33,6 +33,7 @@
     "dist",
     "docs",
     "examples",
+    "!examples/__tests__",
     "!examples/tsconfig.json",
     "AGENTS.md",
     "CHANGELOG.md",
