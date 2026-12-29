@@ -182,6 +182,47 @@ describe('useDraftField', () => {
         }
     );
 
+    it.each(['an external write', 'a local edit followed by an external write'] as const)(
+        'keeps rejected input from a field:change listener after %s',
+        async (source) => {
+            const model = createModel({
+                name: {
+                    type: 'string', default: 'initial',
+                    validator: [ValidationRules.required.withMessage('Required')],
+                },
+            });
+            const { result, unmount } = renderHook(() => useDraftField(model, 'name'));
+            const unsubscribe = model.on(ModelEvents.FIELD_CHANGE, ({ value }) => {
+                if (value === 'local') void model.setField('name', 'server');
+                if (value === 'server') result.current.setDraft('');
+            });
+            try {
+                await act(async () => {
+                    result.current.onBlur();
+                    if (source === 'an external write') {
+                        await model.setField('name', 'server');
+                    } else {
+                        result.current.setDraft('local');
+                    }
+                    await model.settled();
+                });
+                expect(result.current.committed).toBe('server');
+                expect(model.getDirtyData()).toEqual({ name: '' });
+                expect(result.current.meta.errors[0]?.message).toBe('Required');
+                expect(result.current.showError).toBe(true);
+                expect(result.current.draft).toBe('');
+
+                await act(async () => { await model.setField('name', 'updated'); });
+                expect(result.current.draft).toBe('updated');
+                expect(result.current.showError).toBe(false);
+            } finally {
+                unsubscribe();
+                unmount();
+                model.dispose();
+            }
+        }
+    );
+
     interface Signup {
         username: string;
         priceCents: number;
@@ -379,6 +420,33 @@ describe('useDraftField', () => {
             model.dispose();
         }
     );
+
+    it('keeps failed text when an earlier local edit commits after the transform throws', async () => {
+        const failure = new Error('cannot transform');
+        const model = createModel({
+            name: {
+                type: 'string', default: 'initial',
+                transform: (value) => {
+                    if (value === 'bad') throw failure;
+                    return value;
+                },
+            },
+        });
+        const { result, unmount } = renderHook(() => useDraftField(model, 'name'));
+        try {
+            await act(async () => {
+                result.current.setDraft('valid');
+                result.current.setDraft('bad');
+                await model.settled();
+            });
+            expect(result.current.committed).toBe('valid');
+            expect(result.current.draft).toBe('bad');
+            expect(result.current.writeError).toBe(failure);
+        } finally {
+            unmount();
+            model.dispose();
+        }
+    });
 
     it('ignores a rejected older edit after a newer edit succeeds', async () => {
         const model = makeSignup();

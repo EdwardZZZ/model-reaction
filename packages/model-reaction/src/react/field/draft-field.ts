@@ -103,24 +103,25 @@ export function useDraftField<
         (next: string) => {
             updateState({ draft: next, writeError: null });
             const editId = ++session.edit;
-            let ownCommitted = session.committed;
-            let observed = false;
+            // A field:change listener can start an edit before React sees the external commit.
+            session.committed = model.getField(field);
+            let completion: { latestEdit: number; value: T[K] } | undefined;
             let unsubscribe = () => {};
             session.pending++;
             // Register before this write resumes, after any reentrant dispatch; see docs/REACT.md.
             queueMicrotask(() => {
                 if (activeSession.current !== session) return;
                 unsubscribe = model.on(ModelEvents.FIELD_VALIDATION_COMPLETE, (event) => {
-                    if (event.field !== String(field) || observed) return;
-                    observed = true;
-                    ownCommitted = model.getField(field);
+                    if (event.field !== String(field) || completion) return;
+                    completion = { latestEdit: session.edit, value: model.getField(field) };
                 });
             });
             // Draft is always a string; non-string fields rely on schema `transform`.
             void setValue(next as unknown as T[K]).then((accepted) => {
-                if (accepted && editId >= session.acceptedEdit) {
+                // A newer edit already accounts for commits observed before it began.
+                if (accepted && completion?.latestEdit === session.edit && editId >= session.acceptedEdit) {
                     session.acceptedEdit = editId;
-                    session.committed = ownCommitted;
+                    session.committed = completion.value;
                 }
             }).finally(() => {
                 session.pending--;
